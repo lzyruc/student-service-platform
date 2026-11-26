@@ -47,7 +47,7 @@ class AcademicAgentEvaluationTest {
     static Path work(){return Path.of(Objects.requireNonNull(System.getenv("AGENT_EVAL_WORK"))).toAbsolutePath().normalize();}
     static Path output(){return Path.of(Objects.requireNonNull(System.getenv("AGENT_EVAL_OUTPUT"))).toAbsolutePath().normalize();}
     @Configuration(proxyBeanMethods=false) @EnableAutoConfiguration
-    @Import({AgentConversationRepository.class,AgentConversationService.class,ConversationChatService.class,
+    @Import({AgentConversationRepository.class,AgentConversationService.class,ConversationHistoryService.class,ConversationChatService.class,
       AcademicAnalysisService.class,AcademicStatisticsService.class,AcademicToolMapper.class,AcademicToolExecutor.class,
       GetAcademicContextTool.class,GetAcademicAssessmentTool.class,GetRecentCoursePerformanceTool.class,GetAcademicTrendTool.class,
       AcademicSkill.class,SingleAgentService.class,DeepSeekClient.class,AcademicWarningClient.class,ExternalCallExecutor.class,

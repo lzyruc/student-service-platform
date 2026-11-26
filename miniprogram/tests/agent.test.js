@@ -227,3 +227,24 @@ test('scope refusals and unavailable-data explanations remain ordinary saved tex
     await h.page.refreshCurrentConversation(); assert.equal(h.page.data.messages.at(-1).content,'真实边界说明');
   }
 });
+
+
+test('suggestion click and typed text send identical requests in fresh and existing conversations', async () => {
+  const question='我想请假，帮我准备申请';
+  for(const seed of [[],[{id:7,messages:[{id:1,role:'USER',content:'之前的问题'},{id:2,role:'ASSISTANT',content:'之前的回答'}]}]]) {
+    const clicked=loadPage({},seed),typed=loadPage({},seed);await Promise.all([clicked.ready,typed.ready]);
+    assert.equal(clicked.page.data.suggestions[2],question);
+    const byClick=clicked.page.askSuggested({currentTarget:{dataset:{question}}});
+    typed.page.onInput({detail:{value:question}});const byInput=typed.page.sendMessage();await tick();
+    assert.equal(clicked.calls.length,1);assert.equal(typed.calls.length,1);
+    assert.deepEqual(plain(clicked.calls[0].data),plain(typed.calls[0].data));
+    assert.equal(clicked.calls[0].url,typed.calls[0].url);assert.equal(clicked.calls[0].header.Authorization,typed.calls[0].header.Authorization);
+    assert.deepEqual(Object.keys(clicked.calls[0].data).sort(),['conversationId','message']);assert.equal(clicked.calls[0].data.message,question);
+    clicked.reply(0,'请补充请假事由和起止日期','NEEDS_CLARIFICATION');typed.reply(0,'请补充请假事由和起止日期','NEEDS_CLARIFICATION');await Promise.all([byClick,byInput]);
+    // Sending the same text again changes server history, while the client payload stays the same.
+    typed.page.onInput({detail:{value:question}});const followup=typed.page.sendMessage();await tick();
+    assert.deepEqual(plain(typed.calls[1].data),plain(typed.calls[0].data));
+    assert.ok(typed.rows.get(typed.calls[1].data.conversationId).messages.length>=2);
+    typed.reply(1,'请补充请假事由和起止日期','NEEDS_CLARIFICATION');await followup;
+  }
+});

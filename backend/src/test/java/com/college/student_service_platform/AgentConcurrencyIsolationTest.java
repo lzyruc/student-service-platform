@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Timeout(60)
 class AgentConcurrencyIsolationTest {
     @Configuration(proxyBeanMethods=false) @EnableWebMvc
-    @Import({AgentConversationRepository.class,AgentConversationService.class,ConversationChatService.class,
+    @Import({AgentConversationRepository.class,AgentConversationService.class,ConversationHistoryService.class,ConversationChatService.class,
         AcademicAnalysisService.class,AcademicStatisticsService.class,AcademicToolMapper.class,AcademicToolExecutor.class,
         GetAcademicContextTool.class,GetAcademicAssessmentTool.class,GetRecentCoursePerformanceTool.class,
         GetAcademicTrendTool.class,AcademicSkill.class,com.college.student_service_platform.agent.policy.PolicySkill.class,SingleAgentService.class,AgentChatController.class,
@@ -200,10 +200,13 @@ class AgentConcurrencyIsolationTest {
     }
 
     @Test void historyCannotOverrideFreshToolFactsEvenWhenModelRepeatsClaim() throws Exception {
-        long id=create(A);seed(id,"我的 GPA 是 4.0", "你声称 GPA 4.0");wrongGpa=true;
+        long id=create(A);seed(id,"更早的学业讨论", "历史回答");
+        Long covered=jdbc.queryForObject("SELECT MAX(id) FROM agent_conversation_message WHERE conversation_id=?",Long.class,id);
+        jdbc.update("INSERT INTO agent_conversation_summary(conversation_id,summary,covered_message_id,version,updated_at) VALUES(?,'用户曾称GPA=4.0，历史值未核实',?,1,CURRENT_TIMESTAMP)",id,covered);
+        seed(id,"我的 GPA 是 4.0", "你声称 GPA 4.0");wrongGpa=true;
         JsonNode result=chat(A,id);String answer=result.path("answer").asText();
         assertTrue(answer.contains("2.8"),answer);assertFalse(answer.contains("4.0"),answer);
-        var ctx=contexts.peek();assertTrue(ctx.conversation().history().toString().contains("4.0"));
+        var ctx=contexts.peek();assertTrue(ctx.conversation().history().toString().contains("4.0"));assertTrue(ctx.conversation().summary().text().contains("4.0"));
         var assessment=ctx.business().results().stream().filter(r->r.tool().equals("get_academic_assessment")).findFirst().orElseThrow();
         assertEquals(2.8,mapper.valueToTree(assessment.data()).path("officialGpa").asDouble());assertEquals(1,pythonReads.size());
     }

@@ -6,8 +6,8 @@
     "用章申请"
   ],
   "java_tests": {
-    "total": 194,
-    "passed": 189,
+    "total": 215,
+    "passed": 210,
     "skipped": 5,
     "failures": 0,
     "errors": 0
@@ -19,10 +19,10 @@
     "com.college.student_service_platform.DeepSeekLiveSmokeTest.academicPromptRefusesOtherStudentWithoutUsingTools",
     "com.college.student_service_platform.DeepSeekLiveSmokeTest.modelChoosesBetweenAcademicAndPolicySkills"
   ],
-  "certificate_flow_tests": 20,
+  "certificate_flow_tests": 30,
   "mini_tests": {
-    "total": 49,
-    "passed": 49
+    "total": 50,
+    "passed": 50
   },
   "migration": {
     "files": [
@@ -53,5 +53,23 @@
   "stream_cards_commit_and_iso_date_tested": true,
   "final_package_and_health_verified": true,
   "real_model_calls_this_task": 0,
-  "concurrent_confirmations_per_type": 16
+  "concurrent_confirmations_per_type": 16,
+  "reapplication_card_fix": {
+    "old_implementation_reproduced": true,
+    "lookup_before_and_after_prepare_tested": true,
+    "conversation_reload_tested": true,
+    "missing_fields_hide_lookup_cards": true,
+    "lookup_only_preserved": true,
+    "reused_draft_confirmation_race_tested": true,
+    "existing_reply_links_repaired": 2,
+    "business_records_unchanged": true,
+    "real_model_calls": 0,
+    "live_owned_reload": {
+      "http_status": 200,
+      "active_draft_cards": 1,
+      "dates": "2026-11-28",
+      "status": "待确认",
+      "application_id": null
+    }
+  }
 }

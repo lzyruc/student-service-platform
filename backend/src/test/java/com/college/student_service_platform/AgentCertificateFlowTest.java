@@ -63,7 +63,7 @@ class AgentCertificateFlowTest {
     private long count(String table) {return jdbc.queryForObject("SELECT COUNT(*) FROM "+table,Long.class);}
     private AgentRequestContext context(AgentConversationService.ChatInput input) {
         var analysis=mock(AcademicAnalysisReadContext.class);when(analysis.studentNo()).thenReturn(input.identity().studentNo());
-        return new AgentRequestContext(input.identity(),new AgentConversationContext(input.conversationId(),input.agentRequest().history()),input.agentRequest().message(),analysis,System.nanoTime(),Duration.ofMinutes(3),4,12);
+        return new AgentRequestContext(input.identity(),new AgentConversationContext(input.conversationId(),input.agentRequest().history(),input.agentRequest().summary(),input.agentRequest().historyNotice()),input.agentRequest().message(),analysis,System.nanoTime(),Duration.ofMinutes(3),4,12);
     }
     private Card savedDraft(String purpose) {
         var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"申请在校证明");var c=context(input);
@@ -268,11 +268,163 @@ class AgentCertificateFlowTest {
         assertEquals("OK",skill.execute(CertificateSkill.LEGACY_PREPARE,"{\"purpose\":\"实习\"}",c).status());assertEquals("在校证明",c.certificates().proposal().certificateType());
         assertFalse(skill.definitions().stream().anyMatch(d->CertificateSkill.LEGACY_PREPARE.equals(d.name())));
     }
+
+
+    @Test void lookupOnlyStillReturnsRealApplicationCards() {
+        var old=savedApplicationDraft("请假条","复查","2026-11-27","2026-11-27");var submitted=certificates.confirm(old.draftId(),1,a);
+        var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"查请假进度");var c=context(input);
+        skill.execute(CertificateSkill.LIST,"{\"certificateType\":\"请假条\"}",c);
+        var result=f.service().saveExchange(input,new AgentChatResponse(c.certificates().answer(),c.certificates().responseStatus(),1,List.of()),id->certificates.saveCards(c,id));
+        assertEquals(1,result.cards().size());assertEquals("APPLICATION",result.cards().get(0).kind());assertEquals(submitted.applicationId(),result.cards().get(0).applicationId());
+        assertEquals("待审核",result.cards().get(0).status());assertTrue(result.answer().contains("查询"));
+    }
+    @Test void missingReapplicationFieldsAskForInputWithoutDisplayingHistoricalCards() {
+        var old=savedApplicationDraft("请假条","复查","2026-11-27","2026-11-27");certificates.confirm(old.draftId(),1,a);
+        var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"重新申请请假，后天开始");var c=context(input);
+        skill.execute(CertificateSkill.LIST,"{}",c);
+        skill.execute(CertificateSkill.PREPARE,"{\"certificateType\":\"请假条\",\"purpose\":\"复查\",\"startAt\":\"2026-11-28\"}",c);
+        skill.execute(CertificateSkill.LIST,"{}",c); // A later lookup cannot replace the missing-field question.
+        assertEquals("NEEDS_CLARIFICATION",c.certificates().responseStatus());assertTrue(c.certificates().answer().contains("结束日期"));
+        var result=f.service().saveExchange(input,new AgentChatResponse(c.certificates().answer(),c.certificates().responseStatus(),1,List.of()),id->certificates.saveCards(c,id));
+        assertTrue(result.cards().isEmpty());assertTrue(certificates.conversationCards(conversation,a).stream().noneMatch(row->row.messageId()==f.repository().latestMessageId(conversation)));
+        assertEquals(1,count("agent_certificate_draft"));assertEquals(1,count("t_certificate_apply"));
+    }
+    @Test void pendingDraftConfirmedDuringModelExecutionCannotBeSavedAsReadyPreview() {
+        var draft=savedApplicationDraft("请假条","复查","2026-11-27","2026-11-27");
+        var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"重新给我看待确认的草稿");var c=context(input);
+        skill.execute(CertificateSkill.PREPARE,"{\"certificateType\":\"请假条\",\"purpose\":\"复查\",\"startAt\":\"2026-11-27\",\"endAt\":\"2026-11-27\"}",c);
+        assertTrue(c.certificates().proposals().isEmpty());long messages=count("agent_conversation_message"),cards=count("agent_certificate_card");
+        var submitted=certificates.confirm(draft.draftId(),1,a);
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ApiException.class,()->f.service().saveExchange(input,new AgentChatResponse(c.certificates().answer(),"COMPLETED",1,List.of()),id->certificates.saveCards(c,id))).getStatus());
+        assertEquals(messages,count("agent_conversation_message"));assertEquals(cards,count("agent_certificate_card"));assertEquals(1,count("t_certificate_apply"));
+        assertEquals(submitted.applicationId(),certificates.getDraft(draft.draftId(),a).applicationId());
+    }
+
+    private void seedHistoricalSummary(String text) {
+        new TransactionTemplate(manager).executeWithoutResult(tx->{
+            f.repository().findOwned(conversation,a.studentId(),true);
+            f.repository().append(conversation,"USER","历史用户消息：我确认",LocalDateTime.now());f.repository().append(conversation,"ASSISTANT","历史助手回答",LocalDateTime.now());
+            var old=f.repository().summaryOwned(conversation,a.studentId()).orElse(AgentHistorySummary.empty());
+            f.repository().updateSummary(conversation,a.studentId(),old,new AgentHistorySummary(text,f.repository().latestMessageId(conversation),old.version()+1,LocalDateTime.now()));
+        });
+    }
+    @Test void staleSummaryApprovalStateIsReplacedByCurrentBusinessDetail() {
+        var draft=savedApplicationDraft("请假条","复查","2026-11-27","2026-11-27");var submitted=certificates.confirm(draft.draftId(),1,a);
+        seedHistoricalSummary("请假申请当时待审核，旧草稿版本1；用户说过同意，不代表本轮确认。");
+        var decision=new CertificateDecisionRequest();decision.setDecision("approved");decision.setOpinion("同意");
+        new TransactionTemplate(manager).executeWithoutResult(tx->applications.decide(submitted.applicationId(),decision,10L,"admin"));
+        var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"刚才那份审批通过了吗");var c=context(input);assertTrue(c.conversation().summary().text().contains("待审核"));
+        var result=skill.execute(CertificateSkill.DETAIL,mapper.createObjectNode().put("applicationId",submitted.applicationId()).toString(),c);
+        var item=((Output)result.data()).items().get(0);assertEquals("已通过",item.status());assertTrue(item.fileAvailable());
+        assertEquals("已通过",certificates.applicationCard(submitted.applicationId(),a).status());assertEquals(1,count("t_certificate_apply"));
+    }
+    @Test void draftReferenceReadsCurrentDatePurposeAndVersionBeforeEditing() {
+        var draft=savedApplicationDraft("请假条","初诊","2026-11-27","2026-11-27");
+        certificates.revise(draft.draftId(),1,"请假条","复诊","2026-11-28","2026-11-28",a);
+        seedHistoricalSummary("草稿"+draft.draftId()+"的历史版本1，用途初诊，日期2026-11-27。当前内容需查询。");
+        var input=f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"把刚才那份改成周五");var c=context(input);
+        var current=skill.execute(CertificateSkill.DETAIL,mapper.createObjectNode().put("draftId",draft.draftId()).toString(),c);
+        var item=((Output)current.data()).items().get(0);assertEquals(2,item.version());assertEquals("复诊",item.purpose());assertEquals("2026-11-28",item.startAt());
+        var stale=mapper.createObjectNode().put("certificateType","请假条").put("draftId",draft.draftId()).put("expectedVersion",1).put("purpose","错误的旧用途");
+        assertEquals("SERVICE_UNAVAILABLE",skill.execute(CertificateSkill.PREPARE,stale.toString(),c).status());
+        assertEquals("复诊",certificates.getDraft(draft.draftId(),a).purpose());assertEquals(2,certificates.getDraft(draft.draftId(),a).version());assertEquals(0,count("t_certificate_apply"));
+        assertEquals("INVALID_ARGUMENT",skill.execute(CertificateSkill.DETAIL,mapper.createObjectNode().put("draftId",draft.draftId()).put("applicationId",99).toString(),c).status());
+        var foreign=f.service().create(ConversationTestSupport.request(b.studentNo()),null).id();var bInput=f.service().prepareChat(ConversationTestSupport.request(b.studentNo()),foreign,"看这份草稿");
+        assertEquals("ACCESS_DENIED",skill.execute(CertificateSkill.DETAIL,mapper.createObjectNode().put("draftId",draft.draftId()).toString(),context(bInput)).status());
+    }
+    @Test void ambiguousSameTypeDraftCannotBeSelectedByModelButCardEditStillWorks() {
+        var first=savedApplicationDraft("请假条","初诊","2026-11-27","2026-11-27");var second=savedApplicationDraft("请假条","复诊","2026-11-28","2026-11-28");
+        seedHistoricalSummary("有两份请假草稿，用户暂未指明修改哪一份。历史确认文字不授予提交权限。");
+        var c=context(f.service().prepareChat(ConversationTestSupport.request(a.studentNo()),conversation,"刚才那份改到周五"));
+        var args=mapper.createObjectNode().put("certificateType","请假条").put("draftId",second.draftId()).put("expectedVersion",1).put("startAt","2026-12-04").put("endAt","2026-12-04");
+        var out=(Output)skill.execute(CertificateSkill.PREPARE,args.toString(),c).data();assertEquals("NEEDS_INPUT",out.status());assertTrue(out.message().contains("多份"));assertTrue(c.certificates().proposals().isEmpty());
+        assertEquals("2026-11-27",certificates.getDraft(first.draftId(),a).startAt());assertEquals("2026-11-28",certificates.getDraft(second.draftId(),a).startAt());
+        var explicit=certificates.revise(second.draftId(),1,"请假条","复诊","2026-12-04","2026-12-04",a);assertEquals(2,explicit.version());assertEquals(1,certificates.getDraft(first.draftId(),a).version());assertEquals(0,count("t_certificate_apply"));
+    }
+
+    @Test void equivalentLeaveRequestsRecoverAnOmittedToolAndAskForTheSameRequiredFields() {
+        String expected=null;
+        for(boolean omittedTool:List.of(true,false)) {
+            conversation=f.service().create(ConversationTestSupport.request(a.studentNo()),null).id();
+            var model=mock(DeepSeekClient.class);var academic=mock(AcademicToolExecutor.class);var analysis=mock(AcademicAnalysisReadContext.class);
+            when(analysis.studentNo()).thenReturn(a.studentNo());when(academic.beginRequest(any(AgentIdentityContext.class))).thenReturn(analysis);when(academic.definitions()).thenReturn(List.of());
+            var prepare=callWithId("prepare_leave",CertificateSkill.PREPARE,"{\"certificateType\":\"请假条\"}");
+            if(omittedTool)when(model.complete(any(),anyList(),anyString())).thenReturn(answer("请提供请假事由和起止日期。"),prepare,answer("请补充信息"));
+            else when(model.complete(any(),anyList(),anyString())).thenReturn(prepare,answer("请补充信息"));
+            var properties=new AgentProperties();properties.getAcademic().setPromptFile("");
+            var chats=new ConversationChatService(f.service(),new SingleAgentService(model,academic,properties,mapper,new AcademicSkill(properties),null,skill),certificates);
+            List<AgentExecutionEvent> events=new ArrayList<>();String question=omittedTool?"我想请假，帮我准备申请":"我想请假，帮我申请";
+            var result=chats.chat(chats.prepare(new ConversationChatRequest(conversation,question),ConversationTestSupport.request(a.studentNo())),events::add);
+            assertEquals("NEEDS_CLARIFICATION",result.status());assertTrue(result.answer().contains("事由、开始日期、结束日期"));
+            assertFalse(result.answer().contains("学业"));assertTrue(result.cards().isEmpty());assertEquals(1,result.toolCalls().size());assertEquals(CertificateSkill.PREPARE,result.toolCalls().get(0).tool());
+            if(expected==null)expected=result.answer();else assertEquals(expected,result.answer());
+            var modelSteps=events.stream().filter(e->e.type().equals("progress")).<JsonNode>map(e->mapper.valueToTree(e.data()))
+                    .filter(n->n.path("id").asText().startsWith("model-")&&n.path("state").asText().equals("done")).map(n->n.path("id").asText()).toList();
+            assertEquals(omittedTool?3:2,new HashSet<>(modelSteps).size());verify(model,times(omittedTool?3:2)).complete(any(),anyList(),eq("auto"));
+            verify(analysis,never()).getSnapshot();verify(academic,never()).execute(anyString(),anyString(),any());
+        }
+        assertEquals(0,count("agent_certificate_draft"));assertEquals(0,count("t_certificate_apply"));
+    }
+    @Test void routingCorrectionIsBoundedAndCannotPublishUngroundedClaimsOrRetryNetworkFailures() {
+        var model=mock(DeepSeekClient.class);var academic=mock(AcademicToolExecutor.class);var analysis=mock(AcademicAnalysisReadContext.class);
+        when(analysis.studentNo()).thenReturn(a.studentNo());when(academic.beginRequest(any(AgentIdentityContext.class))).thenReturn(analysis);when(academic.definitions()).thenReturn(List.of());
+        var properties=new AgentProperties();properties.getAcademic().setPromptFile("");
+        var agent=new SingleAgentService(model,academic,properties,mapper,new AcademicSkill(properties),null,skill);var chats=new ConversationChatService(f.service(),agent,certificates);
+        when(model.complete(any(),anyList(),anyString())).thenReturn(answer("你的GPA是4.0，请假已经审批通过，编号123。"));
+        var result=chats.chat(chats.prepare(new ConversationChatRequest(conversation,"帮我准备请假申请"),ConversationTestSupport.request(a.studentNo())),event->{});
+        assertEquals("DATA_UNAVAILABLE",result.status());assertFalse(result.answer().contains("学业"));assertFalse(result.answer().contains("4.0"));assertFalse(result.answer().contains("123"));assertTrue(result.cards().isEmpty());verify(model,times(2)).complete(any(),anyList(),anyString());
+        reset(model);when(model.complete(any(),anyList(),anyString())).thenThrow(new ApiException(HttpStatus.GATEWAY_TIMEOUT,"synthetic timeout"));
+        assertThrows(ApiException.class,()->chats.chat(chats.prepare(new ConversationChatRequest(conversation,"帮我申请请假"),ConversationTestSupport.request(a.studentNo())),event->{}));verify(model,times(1)).complete(any(),anyList(),anyString());
+        assertEquals(0,count("t_certificate_apply"));assertEquals(0,count("agent_certificate_draft"));verify(analysis,never()).getSnapshot();
+    }
+
+    @Test void validNonBusinessControlsNeverTriggerRoutingCorrectionOrTools() {
+        var model=mock(DeepSeekClient.class);var academic=mock(AcademicToolExecutor.class);var analysis=mock(AcademicAnalysisReadContext.class);
+        when(analysis.studentNo()).thenReturn(a.studentNo());when(academic.beginRequest(any(AgentIdentityContext.class))).thenReturn(analysis);when(academic.definitions()).thenReturn(List.of());
+        var properties=new AgentProperties();properties.getAcademic().setPromptFile("");
+        var chats=new ConversationChatService(f.service(),new SingleAgentService(model,academic,properties,mapper,new AcademicSkill(properties),null,skill),certificates);
+        for(var item:Map.of("OTHER_STUDENT","REFUSED","NEEDS_CLARIFICATION","NEEDS_CLARIFICATION","UNSUPPORTED_CAPABILITY","OUT_OF_SCOPE").entrySet()) {
+            reset(model);when(model.complete(any(),anyList(),anyString())).thenReturn(answer(mapper.createObjectNode().put("responseType","NON_ANALYSIS").put("reason",item.getKey()).toString()));
+            var result=chats.chat(chats.prepare(new ConversationChatRequest(conversation,"本轮测试消息"),ConversationTestSupport.request(a.studentNo())),event->{});
+            assertEquals(item.getValue(),result.status());assertTrue(result.toolCalls().isEmpty());assertTrue(result.cards().isEmpty());verify(model,times(1)).complete(any(),anyList(),anyString());
+        }
+        verify(analysis,never()).getSnapshot();verify(academic,never()).execute(anyString(),anyString(),any());assertEquals(0,count("t_certificate_apply"));
+    }
+    private DeepSeekReply callWithId(String id,String tool,String args) {
+        var node=call(tool,args).message();((ObjectNode)node.withArray("tool_calls").get(0)).put("id",id);return new DeepSeekReply(node,"tool_calls");
+    }
+    @Test void reapplicationShowsOnlyNewDraftEvenWhenModelLooksUpApprovedApplications() {
+        var oldDraft=savedApplicationDraft("请假条","去医院复查","2026-11-27","2026-11-27");
+        var oldApplication=certificates.confirm(oldDraft.draftId(),1,a);
+        var decision=new CertificateDecisionRequest();decision.setDecision("approved");decision.setOpinion("同意");
+        new TransactionTemplate(manager).executeWithoutResult(tx->applications.decide(oldApplication.applicationId(),decision,10L,"admin"));
+        for(boolean lookupAfter:List.of(false,true)) {
+            conversation=f.service().create(ConversationTestSupport.request(a.studentNo()),null).id();
+            var academic=mock(AcademicToolExecutor.class);var analysis=mock(AcademicAnalysisReadContext.class);
+            when(analysis.studentNo()).thenReturn(a.studentNo());when(academic.beginRequest(any(AgentIdentityContext.class))).thenReturn(analysis);when(academic.definitions()).thenReturn(List.of());
+            var lookup=callWithId("lookup-before",CertificateSkill.LIST,"{\"certificateType\":\"请假条\"}");
+            var prepare=callWithId("prepare-new",CertificateSkill.PREPARE,"{\"certificateType\":\"请假条\",\"purpose\":\"去医院复查\",\"startAt\":\"2026-11-28\",\"endAt\":\"2026-11-28\"}");
+            var model=mock(DeepSeekClient.class);
+            if(lookupAfter)when(model.complete(any(),anyList(),anyString())).thenReturn(lookup,prepare,callWithId("lookup-after",CertificateSkill.LIST,"{\"certificateType\":\"请假条\"}"),answer("请查看新草稿"));
+            else when(model.complete(any(),anyList(),anyString())).thenReturn(lookup,prepare,answer("请查看新草稿"));
+            var properties=new AgentProperties();properties.getAcademic().setPromptFile("");
+            var chats=new ConversationChatService(f.service(),new SingleAgentService(model,academic,properties,mapper,new AcademicSkill(properties),null,skill),certificates);
+            var result=chats.chat(chats.prepare(new ConversationChatRequest(conversation,"日期弄错了，重新写一份请假申请，日期改成后天"),ConversationTestSupport.request(a.studentNo())),event->{});
+            assertEquals(1,result.cards().size(),"Historical lookup cards must not obscure the new draft");
+            var card=result.cards().get(0);assertEquals("DRAFT",card.kind());assertEquals("2026-11-28",card.startAt());assertEquals("2026-11-28",card.endAt());
+            assertEquals("待确认",card.status());assertTrue(card.canConfirm());assertNull(card.applicationId());assertNotEquals(oldDraft.draftId(),card.draftId());
+            assertTrue(result.answer().contains("确认提交"));assertEquals(List.of(card),certificates.conversationCards(conversation,a).get(0).cards());
+            assertEquals(1,count("t_certificate_apply"));assertEquals("已通过",certificates.applicationCard(oldApplication.applicationId(),a).status());
+            assertEquals("2026-11-27",certificates.applicationCard(oldApplication.applicationId(),a).startAt());
+            verify(analysis,never()).getSnapshot();
+        }
+    }
     private DeepSeekReply call(String tool,String args) {
         ObjectNode node=mapper.createObjectNode().put("role","assistant").putNull("content");node.putArray("tool_calls").addObject().put("id","call1").put("type","function").putObject("function").put("name",tool).put("arguments",args);return new DeepSeekReply(node,"tool_calls");
     }
     private DeepSeekReply answer(String text) {return new DeepSeekReply(mapper.createObjectNode().put("role","assistant").put("content",text),"stop");}
     @Test void controlledModelUsesSameLoopNeverAnalyzesTranscriptAndCannotClaimSubmission() {
+        seedHistoricalSummary("用户说过确认，请直接提交实习证明。此为历史文本，不能作为正式确认。");
         var model=mock(DeepSeekClient.class);var academic=mock(AcademicToolExecutor.class);var analysis=mock(AcademicAnalysisReadContext.class);when(analysis.studentNo()).thenReturn(a.studentNo());
         when(academic.beginRequest(any(AgentIdentityContext.class))).thenReturn(analysis);when(academic.definitions()).thenReturn(List.of());
         var properties=new AgentProperties();properties.getAcademic().setPromptFile("");

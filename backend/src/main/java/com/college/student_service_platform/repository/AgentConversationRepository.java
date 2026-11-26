@@ -84,6 +84,40 @@ public class AgentConversationRepository {
     public void delete(long id, long studentId) {
         jdbc.update("DELETE FROM agent_conversation WHERE id = ? AND student_id = ?", id, studentId);
     }
+    public Optional<com.college.student_service_platform.agent.AgentHistorySummary> summaryOwned(long conversationId,long studentId) {
+        return jdbc.query("SELECT x.* FROM agent_conversation_summary x JOIN agent_conversation c ON c.id=x.conversation_id WHERE c.id=? AND c.student_id=?",
+                (rs,n)->new com.college.student_service_platform.agent.AgentHistorySummary(rs.getString("summary"),rs.getLong("covered_message_id"),rs.getLong("version"),rs.getTimestamp("updated_at").toLocalDateTime()),conversationId,studentId).stream().findFirst();
+    }
+    public List<AgentConversationMessage> uncoveredRecent(long id,long after,long through,int limit) {
+        var rows=jdbc.query("SELECT * FROM agent_conversation_message WHERE conversation_id=? AND id>? AND id<=? ORDER BY id DESC LIMIT ?",this::mapMessage,id,after,through,limit);
+        Collections.reverse(rows);return rows;
+    }
+    public List<AgentConversationMessage> uncoveredPrefix(long id,long after,long before,int limit) {
+        return jdbc.query("SELECT * FROM agent_conversation_message WHERE conversation_id=? AND id>? AND id<? ORDER BY id LIMIT ?",this::mapMessage,id,after,before,limit);
+    }
+    public long uncoveredCount(long id,long after,long through) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM agent_conversation_message WHERE conversation_id=? AND id>? AND id<=?",Long.class,id,after,through);
+    }
+    public record HistoricalRef(long messageId,String kind,String resourceId,Integer version) { }
+    /** Read associations for only the bounded messages in this snapshot, never load all business resources. */
+    public List<HistoricalRef> historicalRefs(long id,long studentId,List<Long> messageIds) {
+        if(messageIds.isEmpty())return List.of();
+        var args=new java.util.ArrayList<Object>();args.add(id);args.add(studentId);args.addAll(messageIds);
+        return jdbc.query("SELECT message_id,card_kind,resource_id,content_version FROM agent_certificate_card WHERE conversation_id=? AND student_id=? AND message_id IN ("+
+                String.join(",",Collections.nCopies(messageIds.size(),"?"))+") ORDER BY message_id DESC,id DESC LIMIT 512",
+                (rs,n)->new HistoricalRef(rs.getLong("message_id"),rs.getString("card_kind"),rs.getString("resource_id"),(Integer)rs.getObject("content_version")),args.toArray());
+    }
+    /** Caller owns the conversation row lock. Version and coverage are both compared. */
+    public boolean updateSummary(long id,long studentId,com.college.student_service_platform.agent.AgentHistorySummary old,
+                                 com.college.student_service_platform.agent.AgentHistorySummary next) {
+        if(next.coveredMessageId()<=old.coveredMessageId() || next.version()!=old.version()+1)throw new IllegalArgumentException("摘要覆盖范围不能倒退");
+        if(old.version()==0) {
+            return jdbc.update("INSERT INTO agent_conversation_summary (conversation_id,summary,covered_message_id,version,updated_at) SELECT id,?,?,?,? FROM agent_conversation WHERE id=? AND student_id=?",
+                    next.text(),next.coveredMessageId(),next.version(),Timestamp.valueOf(next.updatedAt()),id,studentId)==1;
+        }
+        return jdbc.update("UPDATE agent_conversation_summary SET summary=?,covered_message_id=?,version=?,updated_at=? WHERE conversation_id=? AND version=? AND covered_message_id=?",
+                next.text(),next.coveredMessageId(),next.version(),Timestamp.valueOf(next.updatedAt()),id,old.version(),old.coveredMessageId())==1;
+    }
     private AgentConversation mapConversation(ResultSet rs, int n) throws SQLException {
         return new AgentConversation(rs.getLong("id"), rs.getLong("student_id"), rs.getString("title"),
                 rs.getTimestamp("created_at").toLocalDateTime(), rs.getTimestamp("updated_at").toLocalDateTime());

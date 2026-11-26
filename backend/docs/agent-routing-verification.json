@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-26",
+  "observed": {
+    "identical_saved_user_text": "我想请假，帮我准备申请",
+    "first_reply": "DATA_UNAVAILABLE academic fallback",
+    "later_reply": "certificate missing-field question",
+    "original_model_content_saved": false
+  },
+  "frontend": {
+    "click_and_typed_share_sendMessage": true,
+    "same_message_conversation_and_auth_payload_tested": true,
+    "fresh_and_existing_conversations_tested": true,
+    "native_WeChat_network_capture": false
+  },
+  "repair": {
+    "semantic_tool_correction_max_attempts": 1,
+    "normal_tool_selection_extra_calls": 0,
+    "network_failure_retries": 0,
+    "unchanged_identity_snapshot_tools_and_confirmation": true,
+    "model_progress_ids_unique": true
+  },
+  "tests": {
+    "java_total": 215,
+    "java_passed": 210,
+    "java_skipped": 5,
+    "mini_passed": 50,
+    "controlled_reproduction_failed_on_old_code": true,
+    "real_model_calls": 0
+  },
+  "limitations": [
+    "Original failed model content unavailable; no claim about its exact reasoning or wording.",
+    "Scripted recovery is not real-model paraphrase/tool-selection accuracy.",
+    "Real first-turn native UI/model behavior needs user acceptance."
+  ],
+  "runtime": {
+    "new_backend_packaged_and_started": true,
+    "health": 200,
+    "real_model_calls": 0
+  },
+  "user_feedback": {
+    "reported_working": true,
+    "statement": "用户反馈当前问题已恢复",
+    "repeated_stability_measurement": false
+  }
+}

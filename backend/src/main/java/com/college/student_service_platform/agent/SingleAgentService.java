@@ -55,7 +55,7 @@ public class SingleAgentService {
 
     /** Capture one owned identity and a fresh lazy business context before streaming/queueing. */
     public AgentRequestContext prepareRequest(AgentConversationService.ChatInput owned, long startedAtNanos) {
-        return new AgentRequestContext(owned.identity(), new AgentConversationContext(owned.conversationId(), owned.agentRequest().history()),
+        return new AgentRequestContext(owned.identity(), new AgentConversationContext(owned.conversationId(), owned.agentRequest().history(),owned.agentRequest().summary(),owned.agentRequest().historyNotice()),
                 owned.agentRequest().message(), tools.beginRequest(owned.identity()), startedAtNanos, properties.getRequestTimeout(),
                 properties.getMaxToolRounds(), properties.getMaxToolCalls());
     }
@@ -70,15 +70,17 @@ public class SingleAgentService {
         }
     }
     private AgentChatResponse run(AgentRequestContext context, Consumer<AgentExecutionEvent> events) {
-        events.accept(AgentExecutionEvent.progress("identity", "验证学生身份", "done", "仅查询当前登录学生"));
-        String instructions = policy == null ? skill.instructions() : """
+        events.accept(AgentExecutionEvent.progress("identity", "验证学生身份", "done", "仅处理当前登录学生事项"));
+        String instructions = """
                 # Student Service Agent
-                你是校园助手，包含 Academic Skill、Policy Skill，并按已注册工具办理学生事务。根据当前问题与历史指代选择工具，可按需组合。学业和政策查询只读。
-                本人课程、GPA、趋势和预警使用学业工具；政策、休复学规定、考试纪律和校历使用 search_policy_documents。
-                政策查询不需要成绩单，不先检查学业资料。政策问答已经接入，不属于 UNSUPPORTED_CAPABILITY。
-                每个 Skill 的规则只适用于对应业务；最终直接回答问题，不介绍路由过程或罗列能力。
-                """ + "\n" + skill.instructions() + "\n\n" + policy.instructions();
-        if (certificates!=null) instructions += "\n新增 Certificate Skill：模型准备在校证明、请假条、用章申请草稿，用户点击确认后由后端提交；不需要成绩单，三类办理均已接入。\n"+certificates.instructions();
+                你是校园助手，根据当前问题与历史指代选择已注册的业务工具，可按需组合。
+                Academic Skill 的规则只适用于学业问题；其他已注册 Skill 的办理或查询不能被当成学业分析。
+                当前问题缺少信息时使用相应业务工具获取缺字段说明，不因缺少学业证据把办理请求拒绝或归为未接入。
+                最终直接回答问题，不介绍路由过程或罗列能力。
+                """ + "\n" + skill.instructions();
+        if(policy!=null)instructions+="\nPolicy Skill：政策、休复学规定、考试纪律和校历使用 search_policy_documents，不需要成绩单。\n"+policy.instructions();
+        if(certificates!=null)instructions+="\nCertificate Skill：准备在校证明、请假条、用章申请草稿，学生点击确认后由后端提交，不需要成绩单。\n"+certificates.instructions();
+        boolean routeCorrectionUsed=false;int modelPass=0;
         ArrayNode messages = AgentPromptBuilder.build(mapper, instructions, context);
         var definitions = new java.util.ArrayList<>(tools.definitions());
         if (policy != null) definitions.add(policy.definition());
@@ -88,8 +90,8 @@ public class SingleAgentService {
             boolean limitReached = context.limitReached();
             // Scope refusals need no student data. Evidence is still required for academic conclusions.
             String choice = limitReached ? "none" : "auto";
-            String modelId = "model-" + (context.toolRounds() + 1);
-            String modelLabel = context.toolRounds() == 0 ? "理解问题并选择技能" : "整理工具结果";
+            String modelId = "model-" + (++modelPass);
+            String modelLabel = context.toolRounds() == 0 ? (routeCorrectionUsed?"重新选择办理或查询工具":"理解问题并选择技能") : "整理工具结果";
             events.accept(AgentExecutionEvent.progress(modelId, modelLabel, "running", "正在等待模型响应"));
             DeepSeekReply reply = model.complete(messages, definitions, choice);
             events.accept(AgentExecutionEvent.progress(modelId, modelLabel, "done", "已收到模型响应"));
@@ -102,6 +104,14 @@ public class SingleAgentService {
                         context.certificates().responseStatus(),context.toolRounds(),context.trace());
                 var nonAnalysis = nonAnalysisReply(assistant.path("content").textValue(), context.trace(), context.toolRounds());
                 if (nonAnalysis != null) return nonAnalysis;
+                if(!routeCorrectionUsed && !limitReached && context.trace().isEmpty() && (certificates!=null || policy!=null)) {
+                    routeCorrectionUsed=true;
+                    // Discard the ungrounded model text. Keep the same request, identity and tool budgets.
+                    messages.addObject().put("role","system").put("content","本轮尚未执行业务工具，刚才的自然语言不能作为业务结果。请重新判断当前用户意图并调用对应的已注册工具。"+
+                            (certificates!=null?"请假、在校证明或用章即使缺少事由/日期，也应调用 prepare_certificate_application，只填已知字段，由业务工具追问。":"")+
+                            "无法确定意图或确属不支持/权限拒绝时，按现有 NON_ANALYSIS 控制 JSON 返回；不要补造业务状态或成绩。");
+                    continue;
+                }
                 if (!context.business().evidenceAvailable()) return noEvidence(context.trace(), context.business().nextActions(), context.toolRounds(), limitReached);
                 return new AgentChatResponse(context.business().analysisAvailable()
                                 ? AcademicAnswerGrounding.ground(assistant.path("content").asText(), context.business())
@@ -128,7 +138,7 @@ public class SingleAgentService {
                     String selected=certificateCall?"certificate":policyCall?"policy":"academic";
                     String label=certificateCall?"学生事务办理":policyCall?"政策问答":"学业分析";
                     events.accept(AgentExecutionEvent.progress("skill-"+selected,label,"done","已选择对应服务"));
-                    events.accept(AgentExecutionEvent.progress(eventId,eventLabel,"running",certificateCall?"正在准备或查询证明":policyCall?"正在检索政策原文":"正在查询学业数据"));
+                    events.accept(AgentExecutionEvent.progress(eventId,eventLabel,"running",certificateCall?"正在准备或查询申请":policyCall?"正在检索政策原文":"正在查询学业数据"));
                     String arguments = call.path("function").path("arguments").asText();
                     result = certificateCall?certificates.execute(name,arguments,context):policyCall?policy.execute(arguments,context.identity())
                             :tools.execute(name,arguments,context.business().analysis());
@@ -257,7 +267,7 @@ public class SingleAgentService {
             answer = "学业分析暂不可用，请稍后重试。";
         else if (trace.stream().anyMatch(item -> "MISSING_DATA".equals(item.status())))
             answer = "缺少学业资料，请检查成绩单和匹配的培养方案。";
-        else answer = "暂未取得分析结果，请说明想了解的学业问题后重试。";
+        else answer = trace.isEmpty() && (certificates!=null || policy!=null)?"暂未完成本次办理或查询，请重试。":"暂未取得分析结果，请说明想了解的学业问题后重试。";
         return new AgentChatResponse(answer, limit ? "TOOL_LIMIT" : "DATA_UNAVAILABLE", rounds, trace);
     }
 

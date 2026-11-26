@@ -30,7 +30,7 @@ public final class AgentRequestContext {
                                int maxToolRounds, int maxToolCalls) {
         this.identity = java.util.Objects.requireNonNull(identity);
         this.conversation = java.util.Objects.requireNonNull(conversation);
-        new AgentChatRequest(currentMessage, conversation.history()); // Same validated budget as DB selection.
+        new AgentChatRequest(currentMessage, conversation.history(),conversation.summary(),conversation.historyNotice()); // Same validated budget as DB selection.
         if (!identity.studentNo().equals(analysis.studentNo()))
             throw new ApiException(HttpStatus.FORBIDDEN, "分析上下文与当前学生身份不一致");
         if (timeout == null || timeout.isZero() || timeout.isNegative() || maxToolRounds < 1 || maxToolCalls < 1)

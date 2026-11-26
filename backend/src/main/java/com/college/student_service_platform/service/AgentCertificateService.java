@@ -62,6 +62,10 @@ public class AgentCertificateService {
             edited=ownedDraft(draftId,identity,false);
             if (edited.conversationId()!=conversationId) throw missing("草稿不属于当前会话");
             requireEditable(edited,expectedVersion);
+            Integer alternatives=jdbc.queryForObject("SELECT COUNT(*) FROM agent_certificate_draft WHERE student_id=? AND conversation_id=? AND certificate_type=? AND draft_status='READY' AND expires_at>?",
+                    Integer.class,identity.studentId(),conversationId,edited.certificateType(),LocalDateTime.now());
+            if(alternatives!=null && alternatives>1 && !context.currentMessage().contains(edited.id()))
+                return new Output("NEEDS_INPUT","当前有多份同类型草稿，请在要修改的草稿卡片上点击“修改申请”，以确认具体对象。",List.of());
             if (value==null) value=edited.purpose();
             if (type.equals(edited.certificateType())) {
                 if (startAt==null)startAt=edited.startAt();if(endAt==null)endAt=edited.endAt();
@@ -85,7 +89,7 @@ public class AgentCertificateService {
                     var existing=ownedDraft(id,identity,false);
                     if(!existing.purpose().equals(content.purpose()) || !existing.startAt().equals(content.startAt()) || !existing.endAt().equals(content.endAt()))continue;
                     if(existing.profile().equals(profile)) {
-                        context.certificates().reference(new Ref("DRAFT",existing.id(),existing.version()));
+                        context.certificates().preparedReference(new Ref("DRAFT",existing.id(),existing.version()));
                         return new Output("READY_FOR_CONFIRMATION",type+"草稿已准备好，请核对卡片后点击“确认提交”。",List.of(summary(draftCard(existing,null,identity))));
                     }
                     previous=new Proposal(existing.id(),existing.version(),content.purpose(),profile,type,content.startAt(),content.endAt());break;
@@ -94,7 +98,7 @@ public class AgentCertificateService {
             proposal=new Proposal(previous==null?UUID.randomUUID().toString():previous.id(),previous==null?null:previous.expectedVersion(),content.purpose(),profile,type,content.startAt(),content.endAt());
         }
         context.certificates().propose(proposal);int next=proposal.expectedVersion()==null?1:proposal.expectedVersion()+1;
-        context.certificates().reference(new Ref("DRAFT",proposal.id(),next));
+        context.certificates().preparedReference(new Ref("DRAFT",proposal.id(),next));
         return new Output("READY_FOR_CONFIRMATION",type+"草稿已准备好，请核对卡片后点击“确认提交”。",List.of(
                 new Summary("DRAFT",proposal.id(),next,content.purpose(),"待确认，尚未提交",false,type,content.startAt(),content.endAt())));
     }
@@ -122,8 +126,16 @@ public class AgentCertificateService {
         context.certificates().reference(new Ref("APPLICATION",Long.toString(applicationId),null));
         return new Output("OK","申请 "+applicationId+" 当前状态："+card.status()+"。"+(card.fileAvailable()?"可通过卡片下载办理文件。":""),List.of(summary(card)));
     }
+    public Output draftDetail(AgentRequestContext context,String draftId) {
+        long conversationId=context.conversation().conversationId();ownedConversation(conversationId,context.identity(),false);
+        var row=ownedDraft(draftId,context.identity(),false);
+        if(row.conversationId()!=conversationId)throw missing("草稿不属于当前会话");
+        var card=draftCard(row,null,context.identity());
+        context.certificates().reference(new Ref("DRAFT",draftId,card.version()));
+        return new Output("OK","已读取该草稿的最新内容与状态。",List.of(summary(card)));
+    }
     private Summary summary(Card card) {
-        return new Summary(card.kind(),card.draftId()!=null?card.draftId():String.valueOf(card.applicationId()),card.version(),card.purpose(),card.status(),card.fileAvailable(),card.certificateType(),card.startAt(),card.endAt());
+        return new Summary(card.kind(),"APPLICATION".equals(card.kind())?String.valueOf(card.applicationId()):card.draftId(),card.version(),card.purpose(),card.status(),card.fileAvailable(),card.certificateType(),card.startAt(),card.endAt());
     }
     /** Called inside the same short transaction that appends the USER/ASSISTANT exchange. */
     public List<Card> saveCards(AgentRequestContext context,long messageId) {
@@ -144,6 +156,8 @@ public class AgentCertificateService {
         }
         List<Card> cards=new ArrayList<>();
         for (var ref:context.certificates().references()) {
+            // A reused pending draft can be confirmed while the model is running. Reject a stale preview.
+            if (context.certificates().hasPreparation()) requireEditable(ownedDraft(ref.id(),identity,true),ref.version());
             var card=resolve(ref,identity);
             jdbc.update("INSERT INTO agent_certificate_card (student_id,conversation_id,message_id,card_kind,resource_id,content_version) VALUES (?,?,?,?,?,?)",
                     identity.studentId(),conversationId,messageId,ref.kind(),ref.id(),ref.version());

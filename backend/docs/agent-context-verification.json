@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-26",
+  "java_tests": {
+    "total": 215,
+    "passed": 210,
+    "skipped": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "summary_tests": 10,
+  "certificate_flow_tests": 30,
+  "mini_tests": {
+    "total": 50,
+    "passed": 50
+  },
+  "mode": "controlled model and mock HTTP; business SQL/transactions in H2 MySQL mode",
+  "real_model_calls": 0,
+  "rag_evaluation_rerun": false,
+  "rag_protocol_hashes_unchanged": true,
+  "migration": {
+    "file": "2026-11-26-agent-conversation-summary.sql",
+    "applied_to_local_mysql": true,
+    "preserved_applications": 6,
+    "preserved_approval_tasks": 6,
+    "preserved_raw_messages": 64,
+    "schema_and_counts": {
+      "agent_conversation_summary": 0,
+      "agent_conversation_message": 64,
+      "t_certificate_apply": 6,
+      "t_approval_task": 6,
+      "agent_certificate_draft": 4,
+      "agent_certificate_card": 11
+    }
+  },
+  "runtime": {
+    "health": 200,
+    "owned_raw_history": 200,
+    "anonymous_history": 401,
+    "owned_cards": 200,
+    "summary_prompt_packaged": true,
+    "new_backend_started": true
+  },
+  "verified": [
+    "short_history_no_summary",
+    "six_recent_complete_rounds",
+    "incremental_delta_only",
+    "relative_source_dates_and_resource_refs",
+    "bounded_failure_fallback_no_cursor_advance",
+    "late_valid_summary_discarded",
+    "oversized_or_invalid_prefix_not_skipped",
+    "version_and_coverage_cas",
+    "deleted_conversation_not_recreated",
+    "student_and_conversation_isolation",
+    "history_and_summary_gpa_cannot_override_tool",
+    "stale_approval_reads_current_business",
+    "stale_draft_version_rejected",
+    "ambiguous_drafts_require_card_choice",
+    "historical_consent_never_submits",
+    "existing_conflict_rollback_cards_and_ndjson"
+  ],
+  "not_executed": [
+    "real_provider_summary_quality",
+    "native_WeChat_long_conversation",
+    "MySQL_concurrent_load_test",
+    "full_RAG_evaluation"
+  ],
+  "source_sha256": {
+    "backend/src/main/java/com/college/student_service_platform/service/ConversationHistoryService.java": "c3fe7be38608d46c0a41c74fe41d3f5bc57281d79940feebc24894a87258468d",
+    "backend/src/main/java/com/college/student_service_platform/repository/AgentConversationRepository.java": "4f845872ed636f3da88f011a13acb7c1a2817bb8571ff85c4433838480ecfbac",
+    "backend/src/main/java/com/college/student_service_platform/agent/AgentPromptBuilder.java": "646d0d901c34cea91d1370ca9bfba4672b708f74db82dc7164da852992a2e87b",
+    "backend/src/main/java/com/college/student_service_platform/agent/DeepSeekClient.java": "08d848984f07cc1c28cd9ac3d5e07654ae3c9555df7f2e9b929b806b3537dd1c",
+    "backend/src/main/resources/agent/conversation-summary.md": "cdce69811326b1c89f287acf62064e8cab23fb71a1dc2c1a6cecc69bbfba6ef1",
+    "backend/agent-config.properties": "5539a11f1ae4071cb8322908fe5e776a1f59900707603194ccbc7c01fa1d4aea",
+    "backend/docs/sql/migrations/2026-11-26-agent-conversation-summary.sql": "631265a6c15244aed349b4c34d08d8bf2ac6eeecf07bf20a21ba17ff00825ad5",
+    "backend/src/test/java/com/college/student_service_platform/ConversationHistoryServiceTest.java": "5833342961832e4079e41d75b70c8fdccfdf19a2ab74973bed564f2ab23327a5"
+  }
+}

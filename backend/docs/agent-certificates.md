@@ -20,7 +20,7 @@
 |---|---|---|
 | prepare_certificate_application | certificateType；已知的 purpose、startAt、endAt；修改时附 draftId、expectedVersion | 草稿摘要或缺字段说明，不创建正式申请 |
 | list_my_certificate_applications | 可选 certificateType | 本人最近10份正式申请和当前会话最多10份待确认草稿 |
-| get_my_certificate_application | applicationId | 本人申请的真实审核状态和文件可用性 |
+| get_my_certificate_application | applicationId 或 draftId（二选一） | 本人申请的真实审核状态，或当前会话草稿的最新内容与版本 |
 
 certificateType 只允许“在校证明”“请假条”“用章申请”。旧工具名 prepare_enrollment_certificate 保留内部兼容，未重复注册给模型。模型只获得业务摘要、类型、事由、日期和资源引用；本人档案仅用于后端卡片展示。
 
@@ -53,6 +53,7 @@ PATCH 中 purpose 和 expectedVersion 必填，类型、日期可省略以保留
 - agent_certificate_draft 保存学生、会话、类型、事由、日期、档案快照、内容版本、READY/SUBMITTED 状态、24小时有效期和正式申请编号。
 - agent_certificate_card 保存消息与草稿/申请的关联。重新加载会话时读取当前业务状态，不采用历史文字中的审批结论。
 - Tool 准备阶段只记录请求内意向。saveExchange 在同一短事务保存消息、草稿和卡片；聊天冲突或保存失败一起回滚。NDJSON 的可操作卡片仅在会话成功保存后的最终 result 返回。
+- 办理回复只保存本轮准备/修改的草稿卡片。查询旧申请可辅助模型理解，但不会混入新草稿回复；仅查询进度时仍返回查询卡片。缺字段时保留追问，后续查询不会覆盖办理结果。
 - 一轮可以准备多份草稿，逐张确认。待确认草稿按当前会话、类型、事由和日期复用；已提交后可以另办新申请。
 - 确认按会话、草稿、学生资料的顺序加行锁，检查本人归属、版本、状态、有效期和档案快照。相同草稿重复或并发确认返回同一申请编号。
 - 修改事由、类型、日期或刷新变化的档案后版本增加，旧确认不能提交新内容。原申请、审批任务和草稿提交结果在同一事务中保存，失败一起回滚。
@@ -87,8 +88,9 @@ node --test miniprogram/tests/*.test.js
 
 ## 验证范围
 
-本次办理链路20项测试通过，小程序49项测试通过；完整 Java 结果和运行检查见 [验证摘要](agent-certificates-verification.json)。
+本次办理链路30项测试通过，小程序49项测试通过；完整 Java 结果和运行检查见 [验证摘要](agent-certificates-verification.json)。
 
+- 新增回归复现“先查旧申请再重新办理”导致旧卡片排在新草稿前的问题；覆盖准备前后查询、会话重载、缺字段追问，以及草稿在模型执行期间被确认时拒绝过期预览。
 - 使用可控模型和实际 JDBC、事务、申请与文件服务验证。三类申请均先保存草稿再确认；请假和用章各16次并发确认仅产生一条正式申请。
 - 覆盖缺字段、非法日期、日期倒置、不同类型/时段的草稿区分、旧版本确认拒绝、过期、跨用户拒绝、档案变化、提交失败回滚和聊天冲突。
 - 沿用原审批服务实际生成 DOCX，核对类型、事由及请假日期，验证本人下载和其他学生拒绝下载。
@@ -114,3 +116,7 @@ node --test miniprogram/tests/*.test.js
 - 原 SingleAgentService、上下文、会话保存及 NDJSON 接口：共用同一执行循环和事务提交。
 - `miniprogram/pages/agent/agent.*`、`utils/agent-chat.js`：预览、编辑、确认、刷新、下载和会话恢复。
 - `AgentCertificateFlowTest.java`、`miniprogram/tests/certificate-agent.test.js`：业务、并发、权限和界面逻辑回归。
+
+历史摘要、最近完整对话和按引用读取业务状态见[上下文说明](agent-context.md)。
+
+准备申请与申请使用同一准备工具，缺字段由后端追问。若多Skill模型首个回复没有工具且不符合非业务控制协议，原调用循环最多纠正一次；正常工具调用不增加请求，网络故障不重试。未完成时使用通用提示，不误报学业资料缺失。快捷按钮与手动发送的入口等价已通过Node测试。

@@ -184,9 +184,10 @@ class AgentConversationServiceTest {
         long id=service.create(a,null).id();
         for(int i=0;i<8;i++) exchange(id,"q"+i+"u".repeat(1998),"a"+i+"r".repeat(3898));
         var input=service.prepareChat(a,id,"x".repeat(2000));
-        assertEquals(6,input.agentRequest().history().size());
-        assertTrue(input.agentRequest().history().get(0).content().startsWith("q5"));
-        assertTrue(input.agentRequest().history().get(5).content().startsWith("a7"));
+        // The budget now includes dated/escaped model-facing history, not only raw content.
+        assertEquals(4,input.agentRequest().history().size());
+        assertTrue(input.agentRequest().history().get(0).content().startsWith("q6"));
+        assertTrue(input.agentRequest().history().get(3).content().startsWith("a7"));
         assertEquals(2000,input.agentRequest().history().get(0).content().length());
         assertEquals(3900,input.agentRequest().history().get(1).content().length());
         assertTrue(input.agentRequest().history().stream().mapToInt(t -> t.content().length()).sum()+2000 <= ConversationContextBudget.MAX_CONTEXT_CHARS);

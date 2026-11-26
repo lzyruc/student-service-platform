@@ -25,6 +25,7 @@ import java.util.Set;
 @Service
 public class DeepSeekClient {
     private final RestTemplate rest;
+    private final RestTemplateBuilder summaryBuilder;
     private final ObjectMapper mapper;
     private final DeepSeekSettings settings;
     private final int maxTokens;
@@ -34,6 +35,10 @@ public class DeepSeekClient {
         settings = new DeepSeekSettings(properties.getDeepseek());
         rest = builder.setConnectTimeout(properties.getDeepseek().getConnectTimeout())
                 .setReadTimeout(properties.getDeepseek().getReadTimeout()).build();
+        var timeout=properties.getContext().getSummaryTimeout();
+        var connect=properties.getDeepseek().getConnectTimeout().compareTo(java.time.Duration.ofSeconds(2))<0?properties.getDeepseek().getConnectTimeout():java.time.Duration.ofSeconds(2);
+        if(connect.compareTo(timeout)>0)connect=timeout;
+        summaryBuilder=builder.setConnectTimeout(connect).setReadTimeout(timeout);
         maxTokens = properties.getDeepseek().getMaxOutputTokens();
         this.mapper = mapper;
     }
@@ -51,11 +56,25 @@ public class DeepSeekClient {
             function.put("name", definition.name()).put("description", definition.description());
             function.set("parameters", definition.parameters());
         }
+        return send(rest,body);
+    }
+
+    /** One separate bounded summarization request. No tools, no retry, same configured provider/model. */
+    public DeepSeekReply summarize(ArrayNode messages) {
+        if(settings.apiKey().isBlank())throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"摘要模型未配置");
+        var body=mapper.createObjectNode().put("model",settings.model()).put("stream",false).put("temperature",0).put("max_tokens",2048);
+        body.putObject("thinking").put("type","disabled");body.putObject("response_format").put("type","json_object");
+        body.set("messages",messages.deepCopy());
+        var reply=send(summaryBuilder.build(),body);
+        if(!"stop".equals(reply.finishReason()))throw new ApiException(HttpStatus.BAD_GATEWAY,"摘要响应不能调用工具");
+        return reply;
+    }
+    private DeepSeekReply send(RestTemplate transport,ObjectNode body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(settings.apiKey());
         try {
-            String raw = rest.postForObject(settings.completionsUri(), new HttpEntity<>(body, headers), String.class);
+            String raw = transport.postForObject(settings.completionsUri(), new HttpEntity<>(body, headers), String.class);
             return parse(raw);
         } catch (ResourceAccessException e) {
             throw new ApiException(HttpStatus.GATEWAY_TIMEOUT, "DeepSeek 连接超时或网络不可用，请稍后重试");

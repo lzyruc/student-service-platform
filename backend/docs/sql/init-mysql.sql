@@ -225,6 +225,15 @@ VALUES
 -- 首次启动前设置 ADMIN_BOOTSTRAP_PASSWORD，由应用使用 BCrypt 创建管理员。
 
 -- Additive migration. No existing application or approval records are changed.
+CREATE TABLE IF NOT EXISTS agent_conversation_summary (
+    conversation_id BIGINT PRIMARY KEY,
+    summary TEXT NOT NULL,
+    covered_message_id BIGINT NOT NULL,
+    version BIGINT NOT NULL,
+    updated_at TIMESTAMP(6) NOT NULL,
+    CONSTRAINT fk_agent_summary_conversation FOREIGN KEY (conversation_id) REFERENCES agent_conversation(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS agent_certificate_draft (
     id VARCHAR(36) PRIMARY KEY,
     student_id BIGINT NOT NULL,

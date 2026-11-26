@@ -38,6 +38,22 @@ class DeepSeekClientTest {
         messages.addObject().put("role", "user").put("content", "synthetic test");
     }
 
+
+    @Test void summaryUsesSameProviderWithJsonOnlyAndNoToolsOrCallerMutation() {
+        var p=new AgentProperties();p.getDeepseek().setEnvFile("");p.getDeepseek().setApiKey("test-only-key");
+        var servers=new java.util.ArrayList<MockRestServiceServer>();
+        var summaryClient=new DeepSeekClient(new RestTemplateBuilder(rest->{
+            var mock=MockRestServiceServer.bindTo(rest).build();servers.add(mock);
+            if(servers.size()==2)mock.expect(requestTo("https://api.deepseek.com/chat/completions"))
+                    .andExpect(header("Authorization","Bearer test-only-key"))
+                    .andExpect(jsonPath("$.response_format.type").value("json_object"))
+                    .andExpect(jsonPath("$.tools").doesNotExist()).andExpect(jsonPath("$.tool_choice").doesNotExist())
+                    .andExpect(jsonPath("$.thinking.type").value("disabled"))
+                    .andRespond(withSuccess("{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"summary\\\":\\\"历史摘要\\\"}\"}}]}",MediaType.APPLICATION_JSON));
+        }),p,mapper);
+        var reply=summaryClient.summarize(messages);assertEquals("stop",reply.finishReason());assertEquals(2,servers.size());servers.get(1).verify();assertEquals(1,messages.size());
+    }
+
     @Test
     void sendsFunctionSchemaDisabledThinkingAndBearerWithoutChangingCallerMessages() {
         server.expect(requestTo("https://api.deepseek.com/chat/completions"))

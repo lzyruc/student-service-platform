@@ -24,7 +24,13 @@ public class AgentConversationService {
     private static final Set<String> RESPONSES = Set.of("COMPLETED", "DATA_UNAVAILABLE", "TOOL_LIMIT", "REFUSED", "OUT_OF_SCOPE", "NEEDS_CLARIFICATION");
     private final AgentConversationRepository repository;
     private final TransactionTemplate transactions;
+    private final ConversationHistoryService history;
     public AgentConversationService(AgentConversationRepository repository, PlatformTransactionManager manager) {
+        this(repository,manager,new ConversationHistoryService(repository,manager,new com.college.student_service_platform.agent.AgentProperties(),null,new com.fasterxml.jackson.databind.ObjectMapper()));
+    }
+    @org.springframework.beans.factory.annotation.Autowired
+    public AgentConversationService(AgentConversationRepository repository,PlatformTransactionManager manager,ConversationHistoryService history) {
+        this.history=history;
         this.repository = repository; this.transactions = new TransactionTemplate(manager);
         // Row locks serialize one conversation; READ COMMITTED avoids broad message-gap
         // locks and stale snapshots when unrelated students chat concurrently in MySQL.
@@ -90,13 +96,15 @@ public class AgentConversationService {
     }
     public ChatInput prepareChat(HttpServletRequest request, long id, String message) {
         var identity = currentIdentity(request);
-        return transactions.execute(tx -> {
-            owned(id, identity.studentId(), true);
-            var rows = repository.recent(id, null, ConversationContextBudget.MAX_SCANNED_MESSAGES);
-            return new ChatInput(id, identity, repository.latestMessageId(id),
-                    new AgentChatRequest(message, ConversationContextBudget.recentCompletePairs(rows, message)));
+        new AgentChatRequest(message,java.util.List.of());
+        var snapshot=transactions.execute(tx -> {
+            owned(id,identity.studentId(),true);
+            return history.capture(id,identity.studentId(),repository.latestMessageId(id));
         });
+        var input=history.compose(snapshot,message);
+        return new ChatInput(id,identity,snapshot.lastMessageId(),input);
     }
+
     /** No transaction is held while the model runs. Commit a whole exchange or nothing. */
     public ChatResult saveExchange(ChatInput input, AgentChatResponse response) {
         return saveExchange(input,response,messageId -> java.util.List.of());

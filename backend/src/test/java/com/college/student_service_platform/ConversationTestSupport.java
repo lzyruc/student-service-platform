@@ -26,6 +26,12 @@ final class ConversationTestSupport {
                 .replace("CHARACTER SET ascii COLLATE ascii_bin", "")
                 .replace("ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci", "");
         for (String sql : migration.split(";")) if (!sql.isBlank()) jdbc.execute(sql);
+        for(String name:java.util.List.of("2026-11-26-agent-certificates.sql","2026-11-26-agent-conversation-summary.sql")) {
+            String sql=Files.readString(Path.of("docs/sql/migrations/"+name)).replaceAll("(?m)^--.*$", "")
+                    .replace("USE student_platform;", "").replace("SET NAMES utf8mb4;", "")
+                    .replace("ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci", "");
+            for(String statement:sql.split(";"))if(!statement.isBlank())jdbc.execute(statement);
+        }
         var repository = new AgentConversationRepository(jdbc);
         return new Fixture(jdbc, repository, new AgentConversationService(repository, new DataSourceTransactionManager(source)));
     }

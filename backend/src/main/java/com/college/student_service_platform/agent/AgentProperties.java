@@ -7,6 +7,8 @@ import java.time.Duration;
 @Component
 @ConfigurationProperties(prefix = "agent")
 public class AgentProperties {
+    private final Context context = new Context();
+    public Context getContext() {return context;}
     private final DeepSeek deepseek = new DeepSeek();
     private final Academic academic = new Academic();
     private final Academic policy = new Academic();
@@ -26,6 +28,7 @@ public class AgentProperties {
     public void setRequestTimeout(Duration value) { requestTimeout = value; }
 
     public void validate() {
+        context.validate();
         if (maxToolRounds < 1 || maxToolRounds > 4 || maxToolCalls < 1 || maxToolCalls > 16)
             throw new IllegalArgumentException("Agent 工具轮数必须为 1～4，总调用次数必须为 1～16");
         if (!valid(requestTimeout, 600) || !valid(deepseek.connectTimeout, 30)
@@ -36,6 +39,30 @@ public class AgentProperties {
         return value != null && !value.isNegative() && value.toMillis() >= 1
                 && value.compareTo(Duration.ofSeconds(maxSeconds)) <= 0;
     }
+    public static class Context {
+        private boolean enabled=true;
+        private int recentRounds=6, minNewRounds=4, maxSummaryChars=2400, maxContextChars=20000,
+                compressionThresholdChars=16000, maxSummaryInputChars=16000, maxBatchRounds=12;
+        private Duration summaryTimeout=Duration.ofSeconds(8);
+        public boolean isEnabled(){return enabled;} public void setEnabled(boolean v){enabled=v;}
+        public int getRecentRounds(){return recentRounds;} public void setRecentRounds(int v){recentRounds=v;}
+        public int getMinNewRounds(){return minNewRounds;} public void setMinNewRounds(int v){minNewRounds=v;}
+        public int getMaxSummaryChars(){return maxSummaryChars;} public void setMaxSummaryChars(int v){maxSummaryChars=v;}
+        public int getMaxContextChars(){return maxContextChars;} public void setMaxContextChars(int v){maxContextChars=v;}
+        public int getCompressionThresholdChars(){return compressionThresholdChars;} public void setCompressionThresholdChars(int v){compressionThresholdChars=v;}
+        public int getMaxSummaryInputChars(){return maxSummaryInputChars;} public void setMaxSummaryInputChars(int v){maxSummaryInputChars=v;}
+        public int getMaxBatchRounds(){return maxBatchRounds;} public void setMaxBatchRounds(int v){maxBatchRounds=v;}
+        public Duration getSummaryTimeout(){return summaryTimeout;} public void setSummaryTimeout(Duration v){summaryTimeout=v;}
+        public void validate(){
+            if(recentRounds<1 || recentRounds>10 || minNewRounds<1 || minNewRounds>maxBatchRounds || maxBatchRounds>20
+                    || maxSummaryChars<128 || maxSummaryChars>3000 || maxContextChars<6000 || maxContextChars>20000
+                    || compressionThresholdChars<1000 || compressionThresholdChars>maxContextChars
+                    || maxSummaryInputChars<1000 || maxSummaryInputChars>30000
+                    || summaryTimeout==null || summaryTimeout.toMillis()<1 || summaryTimeout.toSeconds()>30)
+                throw new IllegalArgumentException("会话摘要预算配置不合法");
+        }
+    }
+
     public static class Academic {
         private String promptFile = "./src/main/resources/agent/skills/academic.md";
         public String getPromptFile() { return promptFile; }

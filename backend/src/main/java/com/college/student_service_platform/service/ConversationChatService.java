@@ -22,7 +22,9 @@ public class ConversationChatService {
             if (!input.identity().equals(requestContext.identity())
                     || input.conversationId() != requestContext.conversation().conversationId()
                     || !input.agentRequest().message().equals(requestContext.currentMessage())
-                    || !input.agentRequest().history().equals(requestContext.conversation().history()))
+                    || !input.agentRequest().history().equals(requestContext.conversation().history())
+                    || !input.agentRequest().summary().equals(requestContext.conversation().summary())
+                    || !input.agentRequest().historyNotice().equals(requestContext.conversation().historyNotice()))
                 throw new com.college.student_service_platform.common.ApiException(org.springframework.http.HttpStatus.FORBIDDEN,
                         "请求上下文与已验证会话不一致");
         }
