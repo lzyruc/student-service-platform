@@ -1,0 +1,8 @@
+{
+  "python-services/policy_retrieval.py": "df1dd011652062ceaab10d8116fc0cb6ef1e4fad432f95ebb77c9217fe88ea0f",
+  "python-services/tests/test_rerank_protocol.py": "26d339359876ef18c909a64c8cefbafebc78744939ec450905a0db72f321d3f4",
+  "python-services/tests/test_policy_retrieval.py": "14c3438c68f4a548f34318edec22706797dda8f799588a25dba47f650ead8eb7",
+  "python-services/evaluation/policy/run.py": "246dc9588a8863b1b8c0a6ce43f83863ec09238f0f40f21ca8c1e6359a4f7624",
+  "python-services/evaluation/policy/protocol-v2/README.md": "2b8c5b07841386a46bc3cd523468f4dce80d25409b12746d448f5779f336a40b",
+  "python-services/evaluation/policy/protocol-v2/verification.json": "3a7fb7d051bcb4de60c1461217e6125adb496712e087fa1e9d948ff22ace06ba"
+}

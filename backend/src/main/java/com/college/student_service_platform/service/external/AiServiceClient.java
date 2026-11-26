@@ -53,6 +53,10 @@ public class AiServiceClient {
 
     /** The model chooses the question; Java determines the searchable document scope. */
     public com.fasterxml.jackson.databind.JsonNode retrievePolicies(String question) {
+        return retrievePolicies(question, null);
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode retrievePolicies(String question, String authenticatedStudentNo) {
         var scope = policyDocumentRepository.findQueryablePolicyIds();
         if (scope.isEmpty()) {
             var empty = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode().put("status", "success");
@@ -62,6 +66,8 @@ public class AiServiceClient {
         AiAskRequest request = new AiAskRequest();
         request.setQuestion(question);
         request.setPolicyIds(scope);
+        if (authenticatedStudentNo != null)
+            request.setTrustedAudience(policyDocumentRepository.findStudentAudience(authenticatedStudentNo));
         var result = callExecutor.executeOnce("政策检索服务", () -> askRestTemplate.postForObject(
                 properties.getAiServiceBaseUrl() + "/api/student/ai/retrieve", request, com.fasterxml.jackson.databind.JsonNode.class));
         if (result == null || !"success".equals(result.path("status").asText())

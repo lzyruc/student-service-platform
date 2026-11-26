@@ -46,16 +46,20 @@ public final class PolicySkill {
             return new AcademicToolResult<>(TOOL, "INVALID_ARGUMENT", "只接受非空 question，最多4000字", null);
         }
         try {
-            JsonNode response = client.retrievePolicies(question);
+            JsonNode response = client.retrievePolicies(question, identity.studentNo());
             if (response == null || !"success".equals(response.path("status").asText())) throw new IllegalStateException();
             JsonNode data = response.path("data"), rows = data.path("passages");
             if (!rows.isArray() || rows.size() > 4) throw new IllegalStateException();
+            if (data.path("clarification").isTextual() && !data.path("clarification").asText().isBlank())
+                return new AcademicToolResult<>(TOOL, "OK", null, new Output("NEEDS_CLARIFICATION", List.of()));
             var passages = new ArrayList<Passage>();
             for (JsonNode row : rows) {
                 String id = text(row, "policyId", 40), title = text(row, "title", 500);
                 String page = text(row, "pageRange", 80), content = text(row, "content", 6000);
                 if (id.isBlank() || title.isBlank() || content.isBlank()) throw new IllegalStateException();
-                passages.add(new Passage(id, title, page, content));
+                passages.add(new Passage(id, title, page, content,
+                        optionalText(row, "chunkId", 200), optionalText(row, "source", 500),
+                        optionalText(row, "audience", 40), optionalText(row, "version", 100)));
             }
             return new AcademicToolResult<>(TOOL, "OK", null,
                     new Output(passages.isEmpty() ? "EMPTY" : "OK", List.copyOf(passages)));
@@ -68,6 +72,14 @@ public final class PolicySkill {
         if (!value.isTextual() || value.asText().length() > max) throw new IllegalStateException();
         return value.asText();
     }
-    public record Passage(String policyId, String title, String pageRange, String content) { }
+    private String optionalText(JsonNode row, String key, int max) {
+        return row.has(key) ? text(row, key, max) : "";
+    }
+    public record Passage(String policyId, String title, String pageRange, String content,
+                          String chunkId, String source, String audience, String version) {
+        public Passage(String policyId, String title, String pageRange, String content) {
+            this(policyId, title, pageRange, content, "", "", "", "");
+        }
+    }
     public record Output(String status, List<Passage> passages) { }
 }

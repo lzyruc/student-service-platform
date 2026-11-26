@@ -1,0 +1,43 @@
+{
+  "protocol": "candidate-scores-v2",
+  "score_range": [
+    0,
+    100
+  ],
+  "python_tests": {
+    "total": 69,
+    "passed": 69,
+    "failures": 0,
+    "external_calls": 0
+  },
+  "targeted_real_run": "20261126T062323Z-18500",
+  "real_calls": 2,
+  "real_rerank_adopted": 2,
+  "fallbacks": 0,
+  "usage": {
+    "prompt_tokens": 28254,
+    "completion_tokens": 332,
+    "total_tokens": 28586
+  },
+  "cases": [
+    {
+      "case_id": "Q14",
+      "input_count": 20,
+      "output_count": 20,
+      "executed": true,
+      "reason": null,
+      "task_check": "PASS",
+      "latency_ms": 2059.111
+    },
+    {
+      "case_id": "Q27",
+      "input_count": 20,
+      "output_count": 20,
+      "executed": true,
+      "reason": null,
+      "task_check": "PENDING",
+      "latency_ms": 1041.205
+    }
+  ],
+  "note": "Task Q27 remains PENDING for answer relevance; complete scoring protocol is not proof of policy evidence. No full 30-task rerun this round."
+}

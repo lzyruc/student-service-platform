@@ -29,6 +29,75 @@ public class CertificateApplyService {
         this.certificateFileService = certificateFileService;
     }
 
+    /** Identity is a server-captured JWT identity; never accept an owner from a Tool argument. */
+    public com.college.student_service_platform.dto.AgentCertificateDtos.Profile enrollmentProfile(
+            com.college.student_service_platform.agent.AgentIdentityContext identity) {
+        var rows = jdbcTemplate.query("""
+                SELECT s.name, s.student_no, s.major, s.grade FROM t_student s
+                JOIN t_user u ON u.student_no = s.student_no
+                WHERE s.id = ? AND s.student_no = ? AND s.status = 1
+                  AND u.role_code = 'student' AND u.status = 1
+                """, (rs,n) -> new com.college.student_service_platform.dto.AgentCertificateDtos.Profile(
+                        rs.getString("name"), rs.getString("student_no"), rs.getString("major"), rs.getString("grade")),
+                identity.studentId(), identity.studentNo());
+        if (rows.isEmpty()) throw new com.college.student_service_platform.common.ApiException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "当前学生账号不可用");
+        return rows.get(0);
+    }
+
+    public static com.college.student_service_platform.dto.AgentCertificateDtos.Content validateAgentContent(
+            String type,String purpose,String startAt,String endAt) {
+        if (!SUPPORTED_CERTIFICATE_TYPES.contains(type==null?"":type)) throw new IllegalArgumentException("仅支持在校证明、请假条和用章申请");
+        String reason=purpose==null?"":purpose.strip(),start=startAt==null?"":startAt.strip(),end=endAt==null?"":endAt.strip();
+        if (reason.isEmpty() || reason.length()>200) throw new IllegalArgumentException("事由须为1～200字");
+        if (reason.chars().anyMatch(c->Character.isISOControl(c) && c!='\n' && c!='\r' && c!='\t')) throw new IllegalArgumentException("事由包含无效控制字符");
+        if ("请假条".equals(type) && (start.isEmpty() || end.isEmpty())) throw new IllegalArgumentException("请填写请假开始日期和结束日期");
+        if (start.isEmpty()!=end.isEmpty()) throw new IllegalArgumentException("开始和结束日期须一起填写");
+        if (!start.isEmpty()) {
+            try {
+                if (!start.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}") || !end.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw new IllegalArgumentException("日期须为有效的YYYY-MM-DD");
+                var from=java.time.LocalDate.parse(start);var to=java.time.LocalDate.parse(end);
+                if (to.isBefore(from)) throw new IllegalArgumentException("结束日期不能早于开始日期");
+            } catch (java.time.format.DateTimeParseException e) {throw new IllegalArgumentException("日期须为有效的YYYY-MM-DD");}
+        }
+        return new com.college.student_service_platform.dto.AgentCertificateDtos.Content(type,reason,start,end);
+    }
+    @Transactional
+    public Long submitEnrollmentForStudent(com.college.student_service_platform.agent.AgentIdentityContext identity,String purpose) {
+        return submitApplicationForStudent(identity,"在校证明",purpose,"","");
+    }
+    @Transactional
+    public Long submitApplicationForStudent(com.college.student_service_platform.agent.AgentIdentityContext identity,
+                                           String type,String purpose,String startAt,String endAt) {
+        var profile=enrollmentProfile(identity);
+        if (profile.studentName()==null || profile.studentName().isBlank()) throw new IllegalArgumentException("请先完善学生姓名");
+        var content=validateAgentContent(type,purpose,startAt,endAt);
+        var request=new CertificateApplySubmitRequest();request.setStudentNo(identity.studentNo());request.setCertificateType(content.certificateType());
+        try {request.setExtraData(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(java.util.Map.of(
+                "reason",content.purpose(),"startAt",content.startAt(),"endAt",content.endAt())));}
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) {throw new IllegalArgumentException("申请内容格式不合法");}
+        return submit(request);
+    }
+    public List<CertificateApplyItem> listEnrollmentForStudent(com.college.student_service_platform.agent.AgentIdentityContext identity) {
+        return listApplicationsForStudent(identity,"在校证明");
+    }
+    public List<CertificateApplyItem> listApplicationsForStudent(com.college.student_service_platform.agent.AgentIdentityContext identity,String type) {
+        enrollmentProfile(identity);
+        if (type!=null && !SUPPORTED_CERTIFICATE_TYPES.contains(type)) throw new IllegalArgumentException("申请类型不合法");
+        return listByStudentNo(identity.studentNo()).stream().filter(a->SUPPORTED_CERTIFICATE_TYPES.contains(a.getCertificateType()) && (type==null || type.equals(a.getCertificateType()))).limit(10).toList();
+    }
+    public CertificateApplyDetail enrollmentDetailForStudent(Long id,com.college.student_service_platform.agent.AgentIdentityContext identity) {
+        var detail=applicationDetailForStudent(id,identity);
+        if (!"在校证明".equals(detail.getApply().getCertificateType())) throw new com.college.student_service_platform.common.ApiException(org.springframework.http.HttpStatus.NOT_FOUND,"申请不存在或无权访问");
+        return detail;
+    }
+    public CertificateApplyDetail applicationDetailForStudent(Long id,com.college.student_service_platform.agent.AgentIdentityContext identity) {
+        enrollmentProfile(identity);
+        Integer count=jdbcTemplate.queryForObject("SELECT COUNT(*) FROM t_certificate_apply WHERE id = ? AND TRIM(student_no) = ? AND certificate_type IN ('在校证明','请假条','用章申请')",Integer.class,id,identity.studentNo());
+        if (count==null || count!=1) throw new com.college.student_service_platform.common.ApiException(org.springframework.http.HttpStatus.NOT_FOUND,"申请不存在或无权访问");
+        return detail(id);
+    }
+
     @Transactional
     public Long submit(CertificateApplySubmitRequest request) {
         if (request == null) {

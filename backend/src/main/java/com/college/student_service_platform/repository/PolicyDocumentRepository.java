@@ -139,6 +139,17 @@ public class PolicyDocumentRepository {
         return rows.stream().findFirst();
     }
 
+    /** Only called with the subject captured from the verified Agent identity. */
+    public String findStudentAudience(String studentNo) {
+        return jdbcTemplate.query("SELECT education_level FROM t_student WHERE student_no = ? AND status = 1",
+                (rs, n) -> rs.getString("education_level"), studentNo).stream().findFirst()
+                .map(level -> switch (level == null ? "" : level.trim()) {
+                    case "本科", "UNDERGRADUATE" -> "UNDERGRADUATE";
+                    case "研究生", "硕士", "博士", "POSTGRADUATE" -> "POSTGRADUATE";
+                    default -> "UNKNOWN";
+                }).orElse("UNKNOWN");
+    }
+
     public List<String> findQueryablePolicyIds() {
         return jdbcTemplate.query("""
                 SELECT id FROM t_policy_doc

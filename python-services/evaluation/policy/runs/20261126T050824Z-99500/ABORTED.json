@@ -1,0 +1,5 @@
+{
+  "reason": "A maintenance script failed before applying the rerank fix, so the repeated pre-fix run was stopped to limit external calls. Saved completed trials are retained. One in-flight rerank request may have been billed without usage being returned.",
+  "completed_lines": 14,
+  "in_flight_request_usage": null
+}

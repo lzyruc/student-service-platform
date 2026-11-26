@@ -1,0 +1,13 @@
+{
+  "note": "After full real comparison, added missing-key startup/fallback behavior only. Existing-key scoring/retrieval code path is unchanged. Full measured source is archived in the main run/source directory. Local A/B and tests rerun on final source; no additional model resampling for this startup-only change. Legacy internal HTTP ask now also requires an explicit Java policy scope; existing Java caller already supplies it.",
+  "files": {
+    "AIAnalysis.py": {
+      "measured": "9f7bc47073dd76786dd82f26ef2161c4d50a00cdb056f8576cf56e16a466e69e",
+      "final": "cc33db8a6496bc36c9a2c28444fb55de3b04f2a27080f16a4ad8bbd4a45c9e64"
+    },
+    "policy_retrieval.py": {
+      "measured": "69b86048e2c410703ff2185724f85e095995070b4b1166803f70fc3c17b0d19d",
+      "final": "b973875f54e4aebfb68785beeadf4cddef7b1f684f3d2520c1f3a71b60bb7609"
+    }
+  }
+}

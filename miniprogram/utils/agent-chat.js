@@ -12,4 +12,17 @@ const errorMessage = error => {
   return (error && (error.message || (error.data && error.data.message))) || '无法连接校园助手，请检查网络后重试。';
 };
 
-module.exports = { MAX_MESSAGE, REQUEST_TIMEOUT, errorMessage };
+const normalizeCertificateCards = value => (Array.isArray(value) ? value : []).slice(0, 20).filter(card => card && ['DRAFT', 'APPLICATION'].includes(card.kind) && ['在校证明','请假条','用章申请'].includes(card.certificateType)).map(card => {
+  const draftId = typeof card.draftId === 'string' && /^[a-f0-9-]{36}$/.test(card.draftId) ? card.draftId : '';
+  const version = Number.isInteger(card.version) && card.version > 0 ? card.version : null;
+  const applicationId = Number.isSafeInteger(card.applicationId) && card.applicationId > 0 ? card.applicationId : null;
+  const path = typeof card.downloadPath === 'string' && /^\/api\/file\/download\/\d+$/.test(card.downloadPath) ? card.downloadPath : '';
+  const text = field => typeof card[field] === 'string' ? card[field] : '';
+  return { kind: card.kind, draftId, version, applicationId, certificateType: card.certificateType, startAt: text('startAt'), endAt: text('endAt'), purpose: text('purpose'), status: text('status'),
+    studentName: text('studentName'), studentNo: text('studentNo'), major: text('major'), grade: text('grade'), opinion: text('opinion'),
+    expiresAtLabel: text('expiresAt').replace('T',' ').slice(0,16), key: `${card.kind}-${draftId || applicationId}-${version || 0}`,
+    canConfirm: card.kind === 'DRAFT' && !!draftId && !!version && card.status === '待确认' && card.canConfirm === true,
+    fileAvailable: card.kind === 'APPLICATION' && card.status === '已通过' && card.fileAvailable === true && !!path,
+    downloadPath: path };
+}).filter(card => card.kind === 'DRAFT' ? !!card.draftId && !!card.version : !!card.applicationId);
+module.exports = { MAX_MESSAGE, REQUEST_TIMEOUT, errorMessage, normalizeCertificateCards };

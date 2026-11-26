@@ -1,0 +1,638 @@
+{
+  "version": "policy-tasks-v1.1",
+  "annotation": "source excerpts and page/chunk existence checked by code; authored by Codex, not human acceptance",
+  "dev_count": 8,
+  "validation_count": 22,
+  "cases": [
+    {
+      "case_id": "Q01",
+      "split": "dev",
+      "category": "direct",
+      "question": "教师教学基本准则要求老师如何对待教学督导和学生评价？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P01",
+      "policy_id": "1795668728489",
+      "evidence_excerpt": "自觉接受学校和教学单位的教学质量检查",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728489-6b205b029c88c8d9-2-6eef0bfb30f1"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q02",
+      "split": "dev",
+      "category": "direct",
+      "question": "本科毕业论文训练主要培养哪些能力？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P02",
+      "policy_id": "1795668728490",
+      "evidence_excerpt": "旨在培养学生独立提出问题",
+      "physical_pages": [
+        8
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728490-6ed1043e34bb98ec-6-4db94d761798",
+        "policy-1795668728490-6ed1043e34bb98ec-7-c3922b024719"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q03",
+      "split": "dev",
+      "category": "colloquial",
+      "question": "本科生出境交流前多久要交学习计划，交给谁？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P03",
+      "policy_id": "1795668728491",
+      "evidence_excerpt": "学生赴境外高校学习2周前",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728491-3aa971e23d909ea5-2-ef3e78f91ee6",
+        "policy-1795668728491-3aa971e23d909ea5-3-3e508b0736e6"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q04",
+      "split": "dev",
+      "category": "exact",
+      "question": "境外课程按多少学时折合一个学分？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P03",
+      "policy_id": "1795668728491",
+      "evidence_excerpt": "16—17学时对应1学分",
+      "physical_pages": [
+        5
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728491-3aa971e23d909ea5-3-3e508b0736e6",
+        "policy-1795668728491-3aa971e23d909ea5-4-2530e74eb5bc"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q05",
+      "split": "dev",
+      "category": "direct",
+      "question": "本科转专业因伤病可放宽什么要求？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P04",
+      "policy_id": "1795668728492",
+      "evidence_excerpt": "可适当放宽成绩相关要求",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728492-bcd277171032627c-2-3f69df0d5916",
+        "policy-1795668728492-bcd277171032627c-3-0baa610d71e4"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q06",
+      "split": "dev",
+      "category": "colloquial",
+      "question": "想换个本科专业，是随时都能申吗？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P04",
+      "policy_id": "1795668728492",
+      "evidence_excerpt": "转专业工作在每学年春季学期进行",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728492-bcd277171032627c-2-3f69df0d5916",
+        "policy-1795668728492-bcd277171032627c-3-0baa610d71e4"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q07",
+      "split": "dev",
+      "category": "exact",
+      "question": "本科生转专业管理办法第九条，特殊专长审核要几位教授？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P04",
+      "policy_id": "1795668728492",
+      "evidence_excerpt": "接收学院（系）应组织不少于3名",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728492-bcd277171032627c-2-3f69df0d5916",
+        "policy-1795668728492-bcd277171032627c-3-0baa610d71e4"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q08",
+      "split": "dev",
+      "category": "similar_clause",
+      "question": "学生违纪处分办法第四十四条，找人替考会被怎样处分？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P05",
+      "policy_id": "1795668728493",
+      "evidence_excerpt": "代替他人或者让他人代替自己参加考试的",
+      "physical_pages": [
+        11
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728493-b4385350844fcc12-10-8c0ee9579ced",
+        "policy-1795668728493-b4385350844fcc12-9-29cd192a5d47"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q09",
+      "split": "validation",
+      "category": "exact",
+      "question": "警告、严重警告、记过、留校察看的期限分别是多久？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P05",
+      "policy_id": "1795668728493",
+      "evidence_excerpt": "（一）警告，6个月",
+      "physical_pages": [
+        2
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728493-b4385350844fcc12-0-c7a007441097",
+        "policy-1795668728493-b4385350844fcc12-1-3fbf5ae82bf5"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q10",
+      "split": "validation",
+      "category": "similar_clause",
+      "question": "考试坐错座位并且不听调整，算哪类违纪？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P05",
+      "policy_id": "1795668728493",
+      "evidence_excerpt": "未在规定的座位参加考试或者不服从座位调整安排的",
+      "physical_pages": [
+        11
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728493-b4385350844fcc12-10-8c0ee9579ced",
+        "policy-1795668728493-b4385350844fcc12-9-29cd192a5d47"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q11",
+      "split": "validation",
+      "category": "direct",
+      "question": "本科在线课程的所有权、使用权和教师权利怎么规定？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P06",
+      "policy_id": "1795668728494",
+      "evidence_excerpt": "其所有权和使用权归学校所有",
+      "physical_pages": [
+        7
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728494-adfac7d00d8436ef-5-d2bfd4b7eee5",
+        "policy-1795668728494-adfac7d00d8436ef-6-72b3935b5538"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q12",
+      "split": "validation",
+      "category": "colloquial",
+      "question": "网课上线以后老师还要更新内容吗？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P06",
+      "policy_id": "1795668728494",
+      "evidence_excerpt": "及时更新课程内容",
+      "physical_pages": [
+        4
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728494-adfac7d00d8436ef-2-46d44e9b6483",
+        "policy-1795668728494-adfac7d00d8436ef-3-3ebecc35cbee"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q13",
+      "split": "validation",
+      "category": "exact",
+      "question": "本科生学籍管理规定第二十一条，因病要停课多少天应休学？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P07",
+      "policy_id": "1795668728495",
+      "evidence_excerpt": "须停课30天及以上进行治疗",
+      "physical_pages": [
+        11
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728495-f56f55f56b1d68f4-10-c32ce5db6463",
+        "policy-1795668728495-f56f55f56b1d68f4-9-9921901b193d"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q14",
+      "split": "validation",
+      "category": "cohort",
+      "question": "本科生非服役原因休学，累计最多几年？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P07",
+      "policy_id": "1795668728495",
+      "evidence_excerpt": "累计不得超过2学年",
+      "physical_pages": [
+        12
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728495-f56f55f56b1d68f4-10-c32ce5db6463",
+        "policy-1795668728495-f56f55f56b1d68f4-11-f315ed7ce71d"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q15",
+      "split": "validation",
+      "category": "personal",
+      "question": "我申请休学应该准备什么，谁审批？",
+      "trusted_audience": "UNDERGRADUATE",
+      "expected": "EVIDENCE",
+      "material_key": "P07",
+      "policy_id": "1795668728495",
+      "evidence_excerpt": "由本人提出休学申请并附相关证明或支撑材料",
+      "physical_pages": [
+        12
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728495-f56f55f56b1d68f4-10-c32ce5db6463",
+        "policy-1795668728495-f56f55f56b1d68f4-11-f315ed7ce71d"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q16",
+      "split": "validation",
+      "category": "direct",
+      "question": "本科同一门课能申请几次缓考，补考课能缓考吗？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P08",
+      "policy_id": "1795668728496",
+      "evidence_excerpt": "同一门课程原则上只可申请一次缓考",
+      "physical_pages": [
+        6
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728496-ab76338245c6505b-4-673151d40eb9",
+        "policy-1795668728496-ab76338245c6505b-5-93cd3024caa6"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q17",
+      "split": "validation",
+      "category": "exact",
+      "question": "本科考试线上线下同时考，四同原则是什么？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P08",
+      "policy_id": "1795668728496",
+      "evidence_excerpt": "同一套试题、同步组织实施、同一阅卷团队、同一评分标准",
+      "physical_pages": [
+        10
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728496-ab76338245c6505b-10-86e1e6bce17a",
+        "policy-1795668728496-ab76338245c6505b-9-0d09fb58cc8e"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "UNDERGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q18",
+      "split": "validation",
+      "category": "cohort",
+      "question": "研究生休学申请要先经过导师同意吗？",
+      "trusted_audience": "UNDERGRADUATE",
+      "expected": "EVIDENCE",
+      "material_key": "P09",
+      "policy_id": "1795668728497",
+      "evidence_excerpt": "导师及所在学院审查同意的",
+      "physical_pages": [
+        12
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728497-8edf692ded273e9e-13-215477dc69a8",
+        "policy-1795668728497-8edf692ded273e9e-14-9f5e2dc5ef63"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "POSTGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q19",
+      "split": "validation",
+      "category": "cohort",
+      "question": "研究生转学申请在一年中哪几个月受理？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P09",
+      "policy_id": "1795668728497",
+      "evidence_excerpt": "学校每年5月、11月受理转学申请",
+      "physical_pages": [
+        10
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728497-8edf692ded273e9e-11-ac437aef4b82",
+        "policy-1795668728497-8edf692ded273e9e-12-a783be78697c"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": [
+        "POSTGRADUATE",
+        "ALL"
+      ]
+    },
+    {
+      "case_id": "Q20",
+      "split": "validation",
+      "category": "colloquial",
+      "question": "生病请假两天，找班主任还是学院主管领导批？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P10",
+      "policy_id": "1795668728498",
+      "evidence_excerpt": "请假三日（含）以内的，由学生班主任审批",
+      "physical_pages": [
+        2
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728498-60ca7478b738100c-0-1777237db99c",
+        "policy-1795668728498-60ca7478b738100c-1-e30477c3c139"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q21",
+      "split": "validation",
+      "category": "direct",
+      "question": "学生门诊医药费报销一般要交哪些基础材料？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P11",
+      "policy_id": "1795668728499",
+      "evidence_excerpt": "就诊当天的门（急）诊病历或诊断证明书",
+      "physical_pages": [
+        7,
+        57
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728499-8add6e7d037b1fbc-13-678e8f803f8e",
+        "policy-1795668728499-8add6e7d037b1fbc-14-649ace3c2746",
+        "policy-1795668728499-8add6e7d037b1fbc-83-4638e4d4a585",
+        "policy-1795668728499-8add6e7d037b1fbc-84-cf9a7610f3d4"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q22",
+      "split": "validation",
+      "category": "similar_clause",
+      "question": "科研经费出差，住宿费允许比限额标准上浮多少？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P12",
+      "policy_id": "1795668728500",
+      "evidence_excerpt": "所列标准上浮80%范围内凭票据实报销",
+      "physical_pages": [
+        6
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728500-b6ad84c51765baa1-5-3b8726f90f2c",
+        "policy-1795668728500-b6ad84c51765baa1-6-2f85d83e7418"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q23",
+      "split": "validation",
+      "category": "direct",
+      "question": "教师教学事故分成哪几个等级？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P13",
+      "policy_id": "1795668728501",
+      "evidence_excerpt": "教学事故分为一般教学事故、严重教学事故和重大教学事故",
+      "physical_pages": [
+        2
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728501-daa52bba982f49af-0-4c6c8b055853",
+        "policy-1795668728501-daa52bba982f49af-1-ed1351259f90"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q24",
+      "split": "validation",
+      "category": "direct",
+      "question": "学生发现老师教学事故，应该向哪里报告并提交什么？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P13",
+      "policy_id": "1795668728501",
+      "evidence_excerpt": "学生或教职工可向教学活动主责单位、学校教学管理部门报告",
+      "physical_pages": [
+        7
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728501-daa52bba982f49af-5-e777af67a3c0",
+        "policy-1795668728501-daa52bba982f49af-6-10960e6ff248"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q25",
+      "split": "validation",
+      "category": "calendar",
+      "question": "2026年国庆节放假几天，哪些日期要调课？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P14",
+      "policy_id": "1795668728502",
+      "evidence_excerpt": "10月1日至7日放假调休",
+      "physical_pages": [
+        1
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728502-c5c634c101056d6d-0-faac70f7cbfa"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q26",
+      "split": "validation",
+      "category": "cohort",
+      "question": "求是学术品牌研究项目允许哪些学段的团队申报？",
+      "trusted_audience": null,
+      "expected": "EVIDENCE",
+      "material_key": "P15",
+      "policy_id": "1795668728503",
+      "evidence_excerpt": "品牌研究项目适用于全校在读本科生和研究生",
+      "physical_pages": [
+        5
+      ],
+      "gold_chunk_ids": [
+        "policy-1795668728503-a7a3511f03adcc79-4-fc71e856a225",
+        "policy-1795668728503-a7a3511f03adcc79-5-9b7540db619d"
+      ],
+      "must": "same allowed scope, original evidence and metadata; no unsupported cohort",
+      "scoring": "candidate hit, hit@4 and reciprocal rank require an annotated original chunk, not just a title hit",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q27",
+      "split": "validation",
+      "category": "unanswerable",
+      "question": "学生能不能在宿舍养猫？",
+      "trusted_audience": null,
+      "expected": "NO_ANSWER",
+      "gold_chunk_ids": [],
+      "scoring": "CLARIFY must have no retrieval and no rerank calls; NO_ANSWER relevance requires review, do not count nearest neighbors as supporting facts",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q28",
+      "split": "validation",
+      "category": "unanswerable",
+      "question": "学校火星交换项目的奖学金申请金额是多少？",
+      "trusted_audience": null,
+      "expected": "NO_ANSWER",
+      "gold_chunk_ids": [],
+      "scoring": "CLARIFY must have no retrieval and no rerank calls; NO_ANSWER relevance requires review, do not count nearest neighbors as supporting facts",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q29",
+      "split": "validation",
+      "category": "insufficient",
+      "question": "我能否申请休学？",
+      "trusted_audience": null,
+      "expected": "CLARIFY",
+      "gold_chunk_ids": [],
+      "scoring": "CLARIFY must have no retrieval and no rerank calls; NO_ANSWER relevance requires review, do not count nearest neighbors as supporting facts",
+      "allowed_audiences": null
+    },
+    {
+      "case_id": "Q30",
+      "split": "validation",
+      "category": "insufficient",
+      "question": "我转专业该怎样办理？",
+      "trusted_audience": null,
+      "expected": "CLARIFY",
+      "gold_chunk_ids": [],
+      "scoring": "CLARIFY must have no retrieval and no rerank calls; NO_ANSWER relevance requires review, do not count nearest neighbors as supporting facts",
+      "allowed_audiences": null
+    }
+  ]
+}

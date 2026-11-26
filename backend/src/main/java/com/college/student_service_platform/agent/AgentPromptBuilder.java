@@ -24,7 +24,7 @@ public final class AgentPromptBuilder {
                 TRUSTED IDENTITY / SERVER CONTEXT
                 {"authenticatedRole":"student","scope":"current_authenticated_student",
                  "conversationScope":"current_owned_conversation","historyTrust":"reference_only",
-                 "businessFactsSource":"current_request_backend_tools","analysisMode":"read_only"}
+                 "businessFactsSource":"current_request_backend_tools","academicMode":"read_only","certificateMode":"draft_requires_explicit_user_confirmation"}
                 """);
         for (var turn : context.conversation().history())
             messages.addObject().put("role", turn.role()).put("content", "CONVERSATION HISTORY / REFERENCE ONLY\n"

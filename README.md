@@ -18,10 +18,10 @@ Web 管理端：学生档案、待办审批、通知与政策概览。
 
 ## 功能
 
-- **校园助手** 在同一对话中查询学业与校园政策，模型按问题选择 Academic Skill 或 Policy Skill，支持多轮追问、历史会话和执行进度。
+- **校园助手** 在同一对话中查询学业与校园政策，模型按问题选择学业、政策或学生事务办理服务，支持多轮追问、历史会话和执行进度。
 - **成绩单分析** 上传并保存 PDF，结合年级、专业匹配培养方案，统计 GPA、学分、未通过课程和核心课程缺口。
 - **政策知识库** 管理端上传、发布政策后异步入库，校园助手检索政策原文并附来源和页码。
-- **学生事务** 学生档案维护、培养方案管理、通知发布与确认、电子证明申请与审核下载。
+- **学生事务** 在 Agent 对话中办理在校证明、请假和用章，预览草稿并确认提交；管理端审核后查询进度、下载文件。另提供学生档案、培养方案和通知管理。
 
 ## 技术实现
 
@@ -43,12 +43,17 @@ flowchart LR
     RAG --> Chroma[(Chroma)]
 ```
 
-Single Agent 在 Java 中执行 Tool Calling 循环，使用两个 Skill：
+Single Agent 在 Java 中执行 Tool Calling 循环，共三个 Skill、八个工具。
 
-- Academic Skill：资料检查、学业评估、近期课程、成绩趋势四个只读工具。
-- Policy Skill：`search_policy_documents` 检索已发布且可用的政策，返回原文、来源和页码。
+| Skill | 工具数 | 能力 |
+| --- | --- | --- |
+| Academic | 4 | 资料检查、学业评估、近期课程表现、成绩趋势 |
+| Policy | 1 | 检索已发布政策的原文、来源和页码 |
+| Certificate | 3 | 准备或修改申请草稿、查询本人申请列表、查询申请状态 |
 
-模型选择需要的工具并组织回答。Java 校验 JWT 和会话归属，限定政策检索范围；Python 复用现有成绩统计、向量检索与重排。政策查询不需要成绩单，也不在 Python 额外调用一次模型。两份提示词在 `backend/src/main/resources/agent/skills/`，修改后重启后端。
+在校证明、请假和用章共用 Certificate Skill，通过申请类型区分。缺少用途、事由或请假起止日期时追问，信息齐全后展示可修改的草稿卡片。学生点击确认，后端创建申请并返回编号；管理员继续使用原审批页面。确认提交由独立的鉴权接口处理，模型只准备草稿和查询进度。
+
+模型选择需要的工具并组织回答。Java 校验 JWT 和会话归属，限定政策检索范围；Python 复用成绩统计，并以 Chroma、中文 BM25、RRF 和可配置模型重排检索政策。政策查询不需要成绩单；Python 不生成第二份政策答案，开启重排时使用现有模型 API 给候选打分。提示词在 `backend/src/main/resources/agent/skills/`，修改后重启后端。
 
 会话按登录学生归属保存。历史用于理解追问，当前学业数据由工具读取。同一次请求共享分析快照，多个工具复用一次解析结果。小程序通过 NDJSON 展示模型请求、工具执行和回答完成进度。
 
@@ -126,22 +131,27 @@ pnpm.cmd dev
 
 真机预览时，将 `miniprogram/utils/request.js` 的 `DEFAULT_BASE_URL` 改为电脑的局域网地址，例如 `http://192.168.1.100:8081`，与手机连接同一网络。Storage 中的 `baseUrl` 会覆盖默认地址。
 
+在校证明、请假和用章的草稿确认、增量迁移和实测步骤见 [办理说明](backend/docs/agent-certificates.md)。已有数据库只执行该说明中的增量 SQL。
+
 ## 测试与评测
 
-后端测试覆盖鉴权、会话归属、工具调用、请求内快照及多用户并发隔离。
+后端测试覆盖鉴权、会话归属、工具调用、请求内快照、多用户并发隔离，以及三类申请的草稿版本、重复确认和审批下载。
 
 ```powershell
 cd backend
 .\mvnw.cmd test
 ```
 
-从项目根目录运行 Agent 工程回归。
+从项目根目录运行小程序逻辑测试和 Agent 工程回归。
 
 ```powershell
+node --test miniprogram/tests/*.test.js
 .\python-services\.venv\Scripts\python.exe python-services/evaluation/agent/run.py --mode regression
 ```
 
 学业评测包含 13 项任务，覆盖学业分析、多轮追问、资料缺失、越权和数据更新，保存工具轨迹、回答、耗时及实际 token 用量。运行方法见 [评测说明](python-services/evaluation/agent/README.md)，学业基线记录见 [评测报告](python-services/evaluation/agent/grounding_fix/REPORT.md)。
+
+政策检索的模式切换、受管理重建及 30 题对照评测见 [政策检索说明](python-services/evaluation/policy/README.md)。
 
 ## 第三方组件
 

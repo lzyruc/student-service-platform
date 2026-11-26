@@ -1,0 +1,57 @@
+{
+  "rerank": {
+    "tasks": 2,
+    "pass": 1,
+    "fail": 0,
+    "pending": 1,
+    "not_executed": 0,
+    "evidence_tasks": 1,
+    "completed_evidence_tasks": 1,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 1.0,
+    "mrr_at_4": 1.0,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 2,
+      "p50_ms": 1550.158,
+      "p95_ms": 2008.2156999999997
+    },
+    "latency_pass": {
+      "n": 1,
+      "p50_ms": 2059.111,
+      "p95_ms": 2059.111
+    },
+    "latency_fail": {
+      "n": 0,
+      "p50_ms": null,
+      "p95_ms": null
+    },
+    "rerank_executed": 2,
+    "rerank_request_attempts": 2,
+    "usage_records": 2,
+    "usage": {
+      "prompt_tokens": 28254,
+      "completion_tokens": 332,
+      "total_tokens": 28586
+    },
+    "categories": {
+      "cohort": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "unanswerable": {
+        "PASS": 0,
+        "FAIL": 0,
+        "PENDING": 1
+      }
+    },
+    "splits": {
+      "validation": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 1
+      }
+    }
+  }
+}

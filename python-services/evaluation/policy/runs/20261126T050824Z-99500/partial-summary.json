@@ -1,0 +1,180 @@
+{
+  "hybrid": {
+    "tasks": 5,
+    "pass": 5,
+    "fail": 0,
+    "pending": 0,
+    "not_executed": 25,
+    "evidence_tasks": 5,
+    "completed_evidence_tasks": 5,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 1.0,
+    "mrr_at_4": 0.8666666666666666,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 5,
+      "p50_ms": 12.207,
+      "p95_ms": 31.9918
+    },
+    "latency_pass": {
+      "n": 5,
+      "p50_ms": 12.207,
+      "p95_ms": 31.9918
+    },
+    "latency_fail": {
+      "n": 0,
+      "p50_ms": null,
+      "p95_ms": null
+    },
+    "rerank_executed": 0,
+    "rerank_request_attempts": 0,
+    "usage_records": 0,
+    "usage": null,
+    "categories": {
+      "colloquial": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 3,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 5,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "planned_tasks": 30,
+    "note": "No completed result for remaining trials; one request was in flight when interrupted."
+  },
+  "legacy": {
+    "tasks": 5,
+    "pass": 5,
+    "fail": 0,
+    "pending": 0,
+    "not_executed": 25,
+    "evidence_tasks": 5,
+    "completed_evidence_tasks": 5,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 1.0,
+    "mrr_at_4": 0.8666666666666666,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 5,
+      "p50_ms": 11.675,
+      "p95_ms": 15.3178
+    },
+    "latency_pass": {
+      "n": 5,
+      "p50_ms": 11.675,
+      "p95_ms": 15.3178
+    },
+    "latency_fail": {
+      "n": 0,
+      "p50_ms": null,
+      "p95_ms": null
+    },
+    "rerank_executed": 0,
+    "rerank_request_attempts": 0,
+    "usage_records": 0,
+    "usage": null,
+    "categories": {
+      "colloquial": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 3,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 5,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "planned_tasks": 30,
+    "note": "No completed result for remaining trials; one request was in flight when interrupted."
+  },
+  "rerank": {
+    "tasks": 4,
+    "pass": 4,
+    "fail": 0,
+    "pending": 0,
+    "not_executed": 26,
+    "evidence_tasks": 4,
+    "completed_evidence_tasks": 4,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 1.0,
+    "mrr_at_4": 0.8333333333333334,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 4,
+      "p50_ms": 10890.3145,
+      "p95_ms": 12849.4648
+    },
+    "latency_pass": {
+      "n": 4,
+      "p50_ms": 10890.3145,
+      "p95_ms": 12849.4648
+    },
+    "latency_fail": {
+      "n": 0,
+      "p50_ms": null,
+      "p95_ms": null
+    },
+    "rerank_executed": 0,
+    "rerank_request_attempts": 4,
+    "usage_records": 4,
+    "usage": {
+      "prompt_tokens": 54451,
+      "completion_tokens": 8000,
+      "total_tokens": 62451
+    },
+    "categories": {
+      "colloquial": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 2,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      }
+    },
+    "planned_tasks": 30,
+    "note": "No completed result for remaining trials; one request was in flight when interrupted."
+  }
+}

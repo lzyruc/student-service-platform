@@ -1,0 +1,13 @@
+{
+  "completed_request_records": 64,
+  "api_usage_sum": {
+    "prompt_tokens": 903723,
+    "completion_tokens": 86946,
+    "total_tokens": 990669
+  },
+  "interrupted_in_flight_request_usage": null,
+  "interrupted_in_flight_requests_possible": 1,
+  "no_cost_estimate": true,
+  "additional_live_http_requests_without_usage": 1,
+  "returned_requests_total": 65
+}

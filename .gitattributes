@@ -1,2 +1,9 @@
 # Keep archived evaluation evidence byte-for-byte for recorded SHA256 hashes.
-python-services/evaluation/agent/** -text
+python-services/evaluation/agent/** -text whitespace=cr-at-eol
+
+# Policy comparison fixtures and recorded hashes are also byte-preserved.
+python-services/evaluation/policy/** -text whitespace=cr-at-eol
+
+# Source snapshots preserve original whitespace as evaluation provenance.
+python-services/evaluation/policy/legacy_source.py.txt -whitespace
+python-services/evaluation/policy/runs/**/source/** -whitespace

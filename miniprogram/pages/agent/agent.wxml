@@ -108,6 +108,38 @@
           <text wx:else class="message-text" selectable="true"
             >{{item.content}}</text
           >
+          <view wx:for="{{item.cards}}" wx:for-item="card" wx:for-index="cardIndex" wx:key="key" class="certificate-card">
+            <view class="certificate-heading"><text>{{card.certificateType}}</text><text class="certificate-status">{{card.status}}</text></view>
+            <view class="certificate-field"><text>姓名</text><text>{{card.studentName}}</text></view>
+            <view class="certificate-field"><text>学号</text><text>{{card.studentNo}}</text></view>
+            <view class="certificate-field"><text>专业 / 年级</text><text>{{card.major || '未填写'}} / {{card.grade || '未填写'}}</text></view>
+            <view class="certificate-purpose"><text>{{card.certificateType==='在校证明'?'用途':'事由'}}</text><text>{{card.purpose}}</text></view>
+            <view wx:if="{{card.startAt || card.endAt}}" class="certificate-field"><text>{{card.certificateType==='请假条'?'请假日期':'日期范围'}}</text><text>{{card.startAt || '未填写'}} 至 {{card.endAt || '未填写'}}</text></view>
+            <view wx:if="{{card.applicationId}}" class="certificate-field"><text>申请编号</text><text selectable="true">{{card.applicationId}}</text></view>
+            <view wx:if="{{card.opinion}}" class="certificate-purpose"><text>审核意见</text><text>{{card.opinion}}</text></view>
+            <text wx:if="{{card.canConfirm}}" class="certificate-hint">核对以上内容后提交申请，提交后等待管理员审核。</text>
+            <text wx:if="{{card.kind==='DRAFT' && card.expiresAtLabel}}" class="certificate-hint">有效期至 {{card.expiresAtLabel}}</text>
+            <view wx:if="{{!editingCertificate || editingCertificate.draftId!==card.draftId || editingCertificate.messageId!==item.id}}" class="certificate-actions">
+              <button wx:if="{{card.canConfirm}}" class="certificate-confirm" bindtap="confirmCertificate" data-message="{{item.id}}" data-index="{{cardIndex}}" disabled="{{certificateBusy || asking || (editingCertificate && editingCertificate.draftId===card.draftId)}}" loading="{{certificateBusy}}">确认提交</button>
+              <button wx:if="{{card.canConfirm}}" bindtap="reviseCertificate" data-message="{{item.id}}" data-index="{{cardIndex}}" disabled="{{certificateBusy || asking}}">修改申请</button>
+              <button bindtap="refreshCertificate" data-message="{{item.id}}" data-index="{{cardIndex}}" disabled="{{certificateBusy || asking}}">刷新状态</button>
+              <button wx:if="{{card.fileAvailable}}" class="certificate-confirm" bindtap="downloadCertificate" data-message="{{item.id}}" data-index="{{cardIndex}}" disabled="{{certificateBusy || asking}}">下载文件</button>
+            </view>
+            <view wx:if="{{editingCertificate && editingCertificate.draftId===card.draftId && editingCertificate.messageId===item.id}}" class="certificate-editor">
+              <text class="certificate-hint">修改后需核对新版草稿，再确认提交。</text>
+              <textarea class="certificate-reason-input" value="{{editingCertificate.purpose}}" bindinput="certificatePurposeInput" maxlength="200" auto-height="true" placeholder="填写事由或用途" disabled="{{certificateBusy}}" />
+              <view class="certificate-dates">
+                <picker mode="date" value="{{editingCertificate.startAt}}" bindchange="certificateStartChange" disabled="{{certificateBusy}}"><view>{{editingCertificate.startAt || '开始日期'}}</view></picker>
+                <picker mode="date" value="{{editingCertificate.endAt}}" bindchange="certificateEndChange" disabled="{{certificateBusy}}"><view>{{editingCertificate.endAt || '结束日期'}}</view></picker>
+              </view>
+              <text class="certificate-hint">{{card.certificateType==='请假条'?'请假起止日期必填':'日期可不填；填写时需包含完整起止日期'}}</text>
+              <view class="certificate-actions">
+                <button class="certificate-confirm" bindtap="saveCertificateEdit" data-message="{{item.id}}" data-index="{{cardIndex}}" disabled="{{certificateBusy || asking}}">保存修改</button>
+                <button wx:if="{{card.certificateType!=='请假条'}}" bindtap="clearCertificateDates" disabled="{{certificateBusy}}">清除日期</button>
+                <button bindtap="cancelCertificateEdit" disabled="{{certificateBusy}}">取消</button>
+              </view>
+            </view>
+          </view>
           <view wx:if="{{item.steps.length}}" class="execution-summary">
             <view
               class="execution-toggle"
@@ -143,6 +175,7 @@
         ></view>
         <analysis-evidence items="{{evidence}}" />
       </view>
+      <text wx:if="{{certificateError}}" class="certificate-hint">{{certificateError}}</text>
       <view class="chat-end"></view>
     </view>
   </scroll-view>
@@ -154,7 +187,7 @@
         bindinput="onInput"
         maxlength="2000"
         disabled="{{asking || loadingMessages || conversationLoading}}"
-        placeholder="问成绩、课程或校园政策…"
+        placeholder="问学业、政策，或办理证明、请假、用章…"
         auto-height="true"
         adjust-position="true"
         cursor-spacing="24"
@@ -164,11 +197,11 @@
         disabled="{{asking || conversationLoading || loadingMessages || !inputValue}}"
         loading="{{asking}}"
       >
-        {{asking?'分析中':'发送'}}
+        {{asking?'处理中':'发送'}}
       </button></view
     >
     <text class="composer-footnote"
-      >学业分析基于已存成绩单，政策回答附原文来源</text
+      >查询学业与政策，办理证明、请假和用章</text
     >
   </view>
   <view wx:if="{{showConversations}}" class="conversation-overlay">

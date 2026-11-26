@@ -12,6 +12,8 @@ import java.util.Set;
 /** One HTTP request / Tool Calling Loop, never a singleton bean, session or persisted conversation. */
 public final class AgentRequestContext {
     public enum State { PREPARED, RUNNING, SUCCEEDED, FAILED }
+    private final com.college.student_service_platform.agent.certificate.CertificateRequestState certificates = new com.college.student_service_platform.agent.certificate.CertificateRequestState();
+    public com.college.student_service_platform.agent.certificate.CertificateRequestState certificates() { return certificates; }
     private final AgentIdentityContext identity;
     private final AgentConversationContext conversation;
     private final String currentMessage;

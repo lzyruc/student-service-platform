@@ -48,7 +48,7 @@ class PolicySkillTest {
         assertTrue(policy.instructions().contains("search_policy_documents"));
     }
     @Test void modelSelectsPolicyToolWithoutTranscriptAndSourcesReachProgress() throws Exception {
-        var client = mock(AiServiceClient.class); when(client.retrievePolicies("本科生休学条件")).thenReturn(evidence());
+        var client = mock(AiServiceClient.class); when(client.retrievePolicies(eq("本科生休学条件"), anyString())).thenReturn(evidence());
         var tools = mock(AcademicToolExecutor.class); var read = mock(AcademicAnalysisReadContext.class);
         when(read.studentNo()).thenReturn(identity.studentNo()); when(tools.beginRequest(identity)).thenReturn(read);
         when(tools.definitions()).thenReturn(List.of()); var model = mock(DeepSeekClient.class);
@@ -63,13 +63,13 @@ class PolicySkillTest {
         assertEquals("COMPLETED", result.status()); assertTrue(result.answer().contains("休学申请"));
         assertEquals(PolicySkill.TOOL, result.toolCalls().get(0).tool());
         verify(tools, never()).execute(anyString(), anyString(), any()); verify(read, never()).getSnapshot();
-        verify(client).retrievePolicies("本科生休学条件");
+        verify(client).retrievePolicies(eq("本科生休学条件"), anyString());
         assertTrue(events.stream().anyMatch(e -> mapper.valueToTree(e).toString().contains("skill-policy")));
         assertTrue(events.stream().anyMatch(e -> mapper.valueToTree(e).toString().contains("本科生学籍规定")));
         verify(model, times(2)).complete(any(), anyList(), anyString());
     }
     @Test void policyGpaThresholdDoesNotBecomeAClaimAboutStudentGpa() throws Exception {
-        var client = mock(AiServiceClient.class); when(client.retrievePolicies(anyString())).thenReturn(evidence());
+        var client = mock(AiServiceClient.class); when(client.retrievePolicies(anyString(), anyString())).thenReturn(evidence());
         var tools = mock(AcademicToolExecutor.class); var read = mock(AcademicAnalysisReadContext.class);
         when(read.studentNo()).thenReturn(identity.studentNo()); when(tools.beginRequest(identity)).thenReturn(read);
         when(tools.definitions()).thenReturn(List.of()); var model = mock(DeepSeekClient.class);
@@ -84,8 +84,8 @@ class PolicySkillTest {
     @Test void emptyAndFailedRetrievalCannotTurnIntoInventedSuccess() throws Exception {
         for (boolean failed : List.of(false, true)) {
             var client = mock(AiServiceClient.class);
-            if (failed) when(client.retrievePolicies(anyString())).thenThrow(new IllegalStateException("downstream failure"));
-            else when(client.retrievePolicies(anyString())).thenReturn(mapper.readTree("{\"status\":\"success\",\"data\":{\"passages\":[]}}"));
+            if (failed) when(client.retrievePolicies(anyString(), anyString())).thenThrow(new IllegalStateException("downstream failure"));
+            else when(client.retrievePolicies(anyString(), anyString())).thenReturn(mapper.readTree("{\"status\":\"success\",\"data\":{\"passages\":[]}}"));
             var tools = mock(AcademicToolExecutor.class); var read = mock(AcademicAnalysisReadContext.class);
             when(read.studentNo()).thenReturn(identity.studentNo()); when(tools.beginRequest(identity)).thenReturn(read);
             when(tools.definitions()).thenReturn(List.of()); var model = mock(DeepSeekClient.class);
@@ -98,4 +98,13 @@ class PolicySkillTest {
             assertTrue(result.answer().contains(failed ? "暂不可用" : "未找到"));
         }
     }
+    @Test void missingTrustedCohortReturnsClarificationRatherThanPolicyFacts() throws Exception {
+        var client = mock(AiServiceClient.class);
+        when(client.retrievePolicies(anyString(), eq(identity.studentNo()))).thenReturn(mapper.readTree(
+            "{\"status\":\"success\",\"data\":{\"passages\":[],\"clarification\":\"请说明学段\"}}"));
+        var result = skill(client).execute("{\"question\":\"我能否申请休学\"}", identity);
+        var output = (PolicySkill.Output) result.data();
+        assertEquals("NEEDS_CLARIFICATION", output.status()); assertTrue(output.passages().isEmpty());
+    }
+
 }

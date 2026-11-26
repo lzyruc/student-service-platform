@@ -1,0 +1,5 @@
+{
+  "note": "Source hash was read after module import. A temporary metadata-only edit on disk was reverted during this attempt; this archive contains the originally imported version. Final comparison is frozen throughout.",
+  "imported_policy_retrieval_sha256": "7c3798f09722e960fc0cf09ef4172b7abdb962a434fdba742f8168121f8e9488",
+  "config_on_disk_sha256": "220c32e8599f58573b3a96ebe8c97ac300cf7c85cf9b50eb7a31651514e0c71d"
+}

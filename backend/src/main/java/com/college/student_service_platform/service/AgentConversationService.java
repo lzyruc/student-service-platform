@@ -99,6 +99,10 @@ public class AgentConversationService {
     }
     /** No transaction is held while the model runs. Commit a whole exchange or nothing. */
     public ChatResult saveExchange(ChatInput input, AgentChatResponse response) {
+        return saveExchange(input,response,messageId -> java.util.List.of());
+    }
+    public ChatResult saveExchange(ChatInput input, AgentChatResponse response,
+            java.util.function.LongFunction<java.util.List<com.college.student_service_platform.dto.AgentCertificateDtos.Card>> committedCards) {
         if (response == null || response.answer() == null || response.answer().isBlank() || response.status() == null || !RESPONSES.contains(response.status()))
             throw new ApiException(HttpStatus.BAD_GATEWAY, "未收到有效的 Agent 回答");
         return transactions.execute(tx -> {
@@ -109,10 +113,11 @@ public class AgentConversationService {
             var now = LocalDateTime.now();
             repository.append(conversation.id(), "USER", input.agentRequest().message(), now);
             repository.append(conversation.id(), "ASSISTANT", response.answer(), now);
+            var cards=committedCards.apply(repository.latestMessageId(conversation.id()));
             String nextTitle = input.expectedLastMessageId() == 0 && "新会话".equals(conversation.title())
                     ? automaticTitle(input.agentRequest().message()) : conversation.title();
             repository.touch(conversation.id(), input.studentId(), nextTitle);
-            return ChatResult.from(conversation.id(), response);
+            return new ChatResult(conversation.id(),response.answer(),response.status(),response.toolRounds(),response.toolCalls(),cards);
         });
     }
     private String title(String value) {

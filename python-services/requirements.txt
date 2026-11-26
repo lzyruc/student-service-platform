@@ -19,3 +19,7 @@ python-multipart  # FastAPI 文件上传支持
 PyMuPDF
 pdfplumber
 pandas
+
+# Chinese lexical recall
+jieba==0.42.1
+rank_bm25==0.2.2

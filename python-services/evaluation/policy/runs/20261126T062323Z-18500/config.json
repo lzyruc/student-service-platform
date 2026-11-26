@@ -1,0 +1,70 @@
+{
+  "git_head": "17f56050c30af9ffe549d45e50b870ed8eded17f",
+  "working_tree_modified": true,
+  "python": "3.13.5",
+  "embedding_model": "BAAI/bge-small-zh-v1.5",
+  "chunking": {
+    "size": 1200,
+    "overlap": 250,
+    "adjacent_pdf_pages": true
+  },
+  "retrieval": {
+    "mode": "rerank",
+    "vector_k": 20,
+    "bm25_k": 20,
+    "rrf_constant": 60,
+    "fused_k": 20,
+    "final_k": 4
+  },
+  "reranker": {
+    "kind": "chat_api_listwise",
+    "model": "deepseek-flash",
+    "device": "remote",
+    "timeout_seconds": 20.0,
+    "batch_size": 20,
+    "max_chars": 1200,
+    "protocol": "candidate-scores-v2",
+    "score_range": [
+      0,
+      100
+    ]
+  },
+  "scope": [
+    "1795668728489",
+    "1795668728490",
+    "1795668728491",
+    "1795668728492",
+    "1795668728493",
+    "1795668728494",
+    "1795668728495",
+    "1795668728496",
+    "1795668728497",
+    "1795668728498",
+    "1795668728499",
+    "1795668728500",
+    "1795668728501",
+    "1795668728502",
+    "1795668728503"
+  ],
+  "source_hashes": {
+    "python-services\\evaluation\\policy\\tasks.json": "9eb7b9abe55de468d7a1548c8709c3dfe9a1e499c44046a378c1c6eead1f025b",
+    "python-services\\evaluation\\policy\\chunks.json": "034f597b4cad6c2ec8255f3ef0169f015cff214b24d82802dfa8487637bcb94c",
+    "python-services\\evaluation\\policy\\materials.json": "978eefb774bfc832721cfe2d76a0c32b5de2c23dd816687005b7e45fd36d3d90",
+    "python-services\\evaluation\\policy\\legacy_source.py.txt": "4ff28c3c26a783c34b9aa7f5e7e98cd0a860e6041da31a6bda8d755ab4863356",
+    "python-services\\evaluation\\policy\\run.py": "246dc9588a8863b1b8c0a6ce43f83863ec09238f0f40f21ca8c1e6359a4f7624",
+    "python-services\\policy_retrieval.py": "df1dd011652062ceaab10d8116fc0cb6ef1e4fad432f95ebb77c9217fe88ea0f",
+    "python-services\\AIAnalysis.py": "cc33db8a6496bc36c9a2c28444fb55de3b04f2a27080f16a4ad8bbd4a45c9e64"
+  },
+  "live_embeddings": true,
+  "answer_generation": false,
+  "real_rerank_authorized": true,
+  "split": "all",
+  "tasks": 2,
+  "modes": [
+    "rerank"
+  ],
+  "selected_case_ids": [
+    "Q14",
+    "Q27"
+  ]
+}

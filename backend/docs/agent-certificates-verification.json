@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-26",
+  "supported_types": [
+    "在校证明",
+    "请假条",
+    "用章申请"
+  ],
+  "java_tests": {
+    "total": 194,
+    "passed": 189,
+    "skipped": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "skipped_tests": [
+    "com.college.student_service_platform.AcademicAgentEvaluationTest.evaluateDataset",
+    "com.college.student_service_platform.AcademicGroundingReplayTest.replaySavedPublicAnswersThroughBothImplementations",
+    "com.college.student_service_platform.DeepSeekLiveSmokeTest.configuredPolicyApiSupportsToolCallsAndCorrelatedResults",
+    "com.college.student_service_platform.DeepSeekLiveSmokeTest.academicPromptRefusesOtherStudentWithoutUsingTools",
+    "com.college.student_service_platform.DeepSeekLiveSmokeTest.modelChoosesBetweenAcademicAndPolicySkills"
+  ],
+  "certificate_flow_tests": 20,
+  "mini_tests": {
+    "total": 49,
+    "passed": 49
+  },
+  "migration": {
+    "files": [
+      "2026-11-26-agent-certificates.sql",
+      "2026-11-26-agent-certificate-types.sql"
+    ],
+    "applied_to_local_mysql": true,
+    "original_applications": 2,
+    "original_approval_tasks": 2,
+    "original_messages": 42,
+    "counts_preserved": true,
+    "draft_rows_after_migration": 0,
+    "card_rows_after_migration": 0
+  },
+  "runtime_checks": {
+    "health": 200,
+    "new_draft_without_jwt": 401,
+    "new_draft_student_route": 404,
+    "new_draft_admin_refused": 403,
+    "owned_conversation_cards": 200,
+    "real_model_calls": 0,
+    "created_business_records": 0
+  },
+  "business_and_concurrency_test_database": "H2 MySQL mode",
+  "llm_mode": "controlled mocks only",
+  "wechat_native_ui_tested": false,
+  "rag_protocol_and_evaluation_hashes_unchanged": true,
+  "stream_cards_commit_and_iso_date_tested": true,
+  "final_package_and_health_verified": true,
+  "real_model_calls_this_task": 0,
+  "concurrent_confirmations_per_type": 16
+}

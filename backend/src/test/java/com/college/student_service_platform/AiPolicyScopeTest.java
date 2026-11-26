@@ -96,4 +96,20 @@ class AiPolicyScopeTest {
         server.verify();
     }
 
+    @Test
+    void retrievesAudienceFromAuthenticatedSubjectAndKeepsPublishedPolicyScope() {
+        var http = new RestTemplate(); var server = MockRestServiceServer.createServer(http);
+        var properties = new ExternalServiceProperties(); properties.getAiService().setBaseUrl("http://rag-service");
+        var repository = mock(PolicyDocumentRepository.class);
+        when(repository.findQueryablePolicyIds()).thenReturn(List.of("100"));
+        when(repository.findStudentAudience("jwt-student")).thenReturn("POSTGRADUATE");
+        var builder = new RestTemplateBuilder().requestFactory(settings -> http.getRequestFactory());
+        var client = new AiServiceClient(builder, properties, new ExternalCallExecutor(properties), repository);
+        server.expect(requestTo("http://rag-service/api/student/ai/retrieve"))
+                .andExpect(content().json("{\"question\":\"我能否申请休学\",\"policyIds\":[\"100\"],\"trustedAudience\":\"POSTGRADUATE\"}"))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"passages\":[]}}", MediaType.APPLICATION_JSON));
+        client.retrievePolicies("我能否申请休学", "jwt-student");
+        verify(repository).findStudentAudience("jwt-student"); server.verify();
+    }
+
 }

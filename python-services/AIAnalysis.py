@@ -2,6 +2,12 @@ import os
 import hashlib
 import tempfile
 import threading
+import logging
+import time
+from dataclasses import replace
+from policy_retrieval import Hit, LexicalSnapshot, RetrievalConfig, ApiReranker, rrf, audience_scope
+
+log = logging.getLogger(__name__)
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, File, Form, UploadFile
 
@@ -23,8 +29,6 @@ import uvicorn
 class RAGEngine:
     def __init__(self, persist_directory=None):
         deepseek_api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
-        if not deepseek_api_key:
-            raise RuntimeError("未找到 DEEPSEEK_API_KEY，请在 python-services/.env 中配置")
 
         deepseek_api_base = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/")
         deepseek_model = os.getenv("DEEPSEEK_MODEL", "deepseek-flash").strip()
@@ -38,16 +42,21 @@ class RAGEngine:
             base_url=deepseek_api_base,
             timeout=float(os.getenv("LLM_TIMEOUT", "60")),
             max_retries=0,
-        )
+        ) if deepseek_api_key else None
         self.embeddings = HuggingFaceEmbeddings(
             model_name=embedding_model,
             model_kwargs={"device": embedding_device},
             encode_kwargs={"normalize_embeddings": True},
         )
-        self.persist_directory = persist_directory or os.path.join(BASE_DIR, "chroma_db")
+        self.persist_directory = persist_directory or os.getenv("POLICY_CHROMA_DIR") or os.path.join(BASE_DIR, "chroma_db")
         self.vector_lock = threading.RLock()
         self.vectorstore = self._init_vectorstore()
         self._remove_unmanaged_vectors()
+        self.retrieval_config = RetrievalConfig.environment()
+        self.reranker = ApiReranker()
+        self._lexical = None
+        with self.vector_lock:
+            self._rebuild_lexical()
         self.ocr = RapidOCR() # 初始化 OCR 引擎用于处理图片
 
     def _remove_unmanaged_vectors(self):
@@ -194,7 +203,7 @@ class RAGEngine:
             "title": title or source_name,
             "category": category or "OTHER",
             "audience": audience or "ALL",
-            "version": version or "v1.0",
+            "version": version or "UNKNOWN",
             "doc_type": doc_type,
             "managed": "true",
         }
@@ -209,11 +218,30 @@ class RAGEngine:
         ids = []
         for index, split in enumerate(splits):
             split.metadata["chunk_index"] = index
-            ids.append(f"policy-{policy_id}-{content_hash[:16]}-{index}")
+            chunk_hash = hashlib.sha256(split.page_content.encode("utf-8")).hexdigest()[:12]
+            chunk_id = f"policy-{policy_id}-{content_hash[:16]}-{index}-{chunk_hash}"
+            split.metadata["chunk_id"] = chunk_id
+            ids.append(chunk_id)
 
+        # Compute embeddings before changing either index. Mutation is serialized with reads.
+        vectors = self.vectorstore._embedding_function.embed_documents([d.page_content for d in splits])
         with self.vector_lock:
-            self._delete_existing_policy_vectors(policy_id, source_name)
-            self.vectorstore.add_documents(splits, ids=ids)
+            old = self.vectorstore.get(where={"policy_id": str(policy_id)}, include=["documents", "metadatas", "embeddings"])
+            self._lexical = None
+            try:
+                self.vectorstore._collection.upsert(ids=ids, documents=[d.page_content for d in splits],
+                    metadatas=[d.metadata for d in splits], embeddings=vectors)
+                obsolete = sorted(set(old["ids"]) - set(ids))
+                if obsolete: self.vectorstore.delete(ids=obsolete)
+                self._rebuild_lexical()
+            except Exception:
+                log.exception("policy_index_update_failed policy_id=%s", policy_id)
+                self.vectorstore.delete(ids=ids)
+                if old["ids"]:
+                    self.vectorstore._collection.upsert(ids=old["ids"], documents=old["documents"],
+                        metadatas=old["metadatas"], embeddings=old["embeddings"])
+                self._lexical = None  # A failed rebuild must not leave a stale lexical generation visible.
+                raise
 
         return {
             "policyId": int(policy_id),
@@ -239,7 +267,10 @@ class RAGEngine:
         """删除数据库政策对应的向量，防止删除政策后仍被问答检索。"""
         normalized_source = os.path.basename((source_name or "").replace("\\", "/"))
         with self.vector_lock:
-            return self._delete_existing_policy_vectors(policy_id, normalized_source)
+            self._lexical = None
+            count = self._delete_existing_policy_vectors(policy_id, normalized_source)
+            self._rebuild_lexical()
+            return count
 
     def _managed_doc_type(self, title, category, audience, source_name):
         normalized_audience = (audience or "").upper()
@@ -265,18 +296,76 @@ class RAGEngine:
                 digest.update(chunk)
         return digest.hexdigest()
 
-    def retrieve(self, question, policy_ids=None):
-        """仅检索管理端政策；Java 白名单进一步排除草稿和入库失败记录。"""
-        if policy_ids is not None:
-            policy_ids = list(dict.fromkeys(str(policy_id) for policy_id in policy_ids))
-            if not policy_ids:
-                return []
-            metadata_filter = {"$and": [{"managed": "true"}, {"policy_id": {"$in": policy_ids}}]}
-        else:
-            metadata_filter = {"managed": "true"}
+    def _rebuild_lexical(self):
+        rows = self.vectorstore.get(where={"managed": "true"}, include=["documents", "metadatas"])
+        hits = [Hit(cid, text, dict(meta or {}, chunk_id=cid)) for cid,text,meta in
+                zip(rows.get("ids", []), rows.get("documents", []), rows.get("metadatas", []))]
+        self._lexical = LexicalSnapshot(hits)  # Publish only a completely built generation.
+        log.info("policy_lexical_index_ready chunks=%s", len(hits))
+
+    def retrieve_detailed(self, question, policy_ids=None, mode=None, trusted_audience=None):
+        started = time.perf_counter()
+        cfg = getattr(self, "retrieval_config", None) or RetrievalConfig.environment()
+        mode = mode or cfg.mode
+        if mode not in {"legacy", "hybrid", "rerank"}: raise ValueError("未知检索模式")
+        question = question.strip()
+        if not question or len(question)>4000: raise ValueError("问题须为1至4000字")
+        audiences, clarification = audience_scope(question, trusted_audience)
+        result = {"mode": mode, "vector": [], "bm25": [], "candidates": [], "selected": [],
+                  "timings_ms": {}, "errors": [], "clarification": clarification,
+                  "rerank": {"executed": False, "calls": 0, "usage": None, "reason": "not_requested"}}
         with self.vector_lock:
-            candidates = self.vectorstore.similarity_search(question, k=8, filter=metadata_filter)
-        return self._rerank_docs(question, candidates)
+            if getattr(self, "_lexical", None) is None: self._rebuild_lexical()
+            scope = {str(h.metadata.get("policy_id")) for h in self._lexical.hits}
+            if policy_ids is not None: scope.intersection_update(map(str, policy_ids))
+            if audiences is not None:
+                scope.intersection_update(str(h.metadata.get("policy_id")) for h in self._lexical.hits if h.metadata.get("audience", "ALL") in audiences)
+            if clarification or not scope:
+                result["timings_ms"]["total"] = round((time.perf_counter()-started)*1000,3)
+                return result
+            metadata_filter = {"$and": [{"managed": "true"}, {"policy_id": {"$in": sorted(scope)}}]}
+            t=time.perf_counter()
+            try:
+                docs = self.vectorstore.similarity_search_with_score(question, k=8 if mode=="legacy" else cfg.vector_k, filter=metadata_filter)
+                # Older managed vectors may lack chunk_id in metadata; recover the persisted ID.
+                lookup = {(h.text, str(h.metadata.get("policy_id")), h.metadata.get("page_range")):h.chunk_id for h in self._lexical.hits}
+                result["vector"] = [Hit(d.metadata.get("chunk_id") or lookup[(d.page_content,str(d.metadata.get("policy_id")),d.metadata.get("page_range"))],d.page_content,dict(d.metadata),vector_rank=i,vector_distance=float(score),sources=("vector",)) for i,(d,score) in enumerate(docs,1)]
+            except Exception as e:
+                result["errors"].append("vector:"+type(e).__name__)
+                log.warning("policy_vector_failed reason=%s",type(e).__name__)
+            result["timings_ms"]["vector"] = round((time.perf_counter()-t)*1000,3)
+            if mode!="legacy":
+                t=time.perf_counter()
+                try: result["bm25"] = self._lexical.search(question,scope,cfg.bm25_k)
+                except Exception as e:
+                    result["errors"].append("bm25:"+type(e).__name__)
+                    log.warning("policy_bm25_failed reason=%s",type(e).__name__)
+                result["timings_ms"]["bm25"] = round((time.perf_counter()-t)*1000,3)
+        if (mode=="legacy" and result["errors"]) or len(result["errors"])==2:
+            raise RuntimeError("政策检索服务不可用")
+        t=time.perf_counter()
+        if mode=="legacy":
+            result["candidates"] = result["vector"]
+            docs=[Document(page_content=h.text,metadata=dict(h.metadata,chunk_id=h.chunk_id)) for h in result["vector"]]
+            chosen=self._rerank_docs(question,docs)
+            ids=[d.metadata["chunk_id"] for d in chosen]
+            ordered=sorted(result["vector"],key=lambda h:ids.index(h.chunk_id) if h.chunk_id in ids else len(ids))
+            result["selected"]=[h for h in ordered if h.chunk_id in ids][:cfg.final_k]
+        else:
+            result["candidates"]=rrf(result["vector"],result["bm25"],cfg.rrf_constant,cfg.fused_k)
+            ordered=result["candidates"]
+            result["timings_ms"]["rrf"] = round((time.perf_counter()-t)*1000,3)
+            if mode=="rerank":
+                reranker=getattr(self,"reranker",None) or ApiReranker()
+                ordered,result["rerank"]=reranker.rerank(question,ordered)
+            result["selected"]=ordered[:cfg.final_k]
+        result["timings_ms"]["total"] = round((time.perf_counter()-started)*1000,3)
+        log.info("policy_retrieval mode=%s vector=%s bm25=%s final=%s elapsed_ms=%s rerank=%s",mode,len(result["vector"]),len(result["bm25"]),len(result["selected"]),result["timings_ms"]["total"],result["rerank"]["reason"])
+        return result
+
+    def retrieve(self, question, policy_ids=None, trusted_audience=None):
+        result = self.retrieve_detailed(question, policy_ids, trusted_audience=trusted_audience)
+        return [Document(page_content=h.text, metadata=dict(h.metadata,chunk_id=h.chunk_id)) for h in result["selected"]]
 
     def ask(self, question, policy_ids=None):
         """基于知识库回答学生问题"""
@@ -307,6 +396,8 @@ class RAGEngine:
             ("human", "问题：{input}")
         ])
         messages = prompt.format_messages(context=context, input=question)
+        if self.llm is None:
+            raise RuntimeError("未配置问答模型；政策检索仍可用")
         response = self.llm.invoke(messages)
         sources = list(dict.fromkeys([
             f"{os.path.basename(doc.metadata.get('source', '未知'))}（页码范围：{doc.metadata.get('page_range', '未知')}）"
@@ -328,6 +419,7 @@ class QuestionRequest(BaseModel):
     question: str
     studentNo: Optional[str] = None
     policyIds: Optional[list[str]] = None
+    trustedAudience: Optional[str] = None
 
 @app.post("/api/admin/ai/documents/{policy_id}/ingest")
 def api_ingest_policy_document(
@@ -402,20 +494,25 @@ def api_delete_policy_document(policy_id: int, originalName: str = ""):
 
 @app.post("/api/student/ai/retrieve")
 def api_student_retrieve(req: QuestionRequest):
-    """Agent 只取原文；复用检索与重排，不在 Python 再调用模型。"""
+    """Agent 只取原文；可配置重排，不在此生成政策答案。仅供受信任 Java 内网调用。"""
     question = req.question.strip()
     if not question or len(question) > 4000:
         raise HTTPException(status_code=400, detail="问题须为1至4000字")
     if req.policyIds is None:
         raise HTTPException(status_code=400, detail="需要 Java 提供政策检索范围")
-    docs = rag_engine.retrieve(question, req.policyIds)
+    result = rag_engine.retrieve_detailed(question, req.policyIds, trusted_audience=req.trustedAudience)
+    docs = [Document(page_content=h.text, metadata=dict(h.metadata,chunk_id=h.chunk_id)) for h in result["selected"]]
     passages = [{
         "policyId": str(doc.metadata.get("policy_id", "")),
+        "chunkId": str(doc.metadata.get("chunk_id", "")),
+        "source": str(doc.metadata.get("source", ""))[:500],
+        "audience": str(doc.metadata.get("audience", ""))[:40],
+        "version": str(doc.metadata.get("version", ""))[:100],
         "title": str(doc.metadata.get("title") or os.path.basename(str(doc.metadata.get("source", "政策文档")).replace("\\", "/")))[:500],
         "pageRange": str(doc.metadata.get("page_range", ""))[:80],
         "content": doc.page_content[:6000],
     } for doc in docs[:4]]
-    return {"status": "success", "data": {"passages": passages}}
+    return {"status": "success", "data": {"passages": passages, "clarification": result["clarification"]}}
 
 
 @app.post("/api/student/ask")
@@ -425,6 +522,8 @@ def api_student_ask(req: QuestionRequest):
     """
     if not req.question:
         raise HTTPException(status_code=400, detail="问题不能为空")
+    if req.policyIds is None:
+        raise HTTPException(status_code=400, detail="需要 Java 提供政策检索范围")
     
     try:
         result = rag_engine.ask(req.question, req.policyIds)

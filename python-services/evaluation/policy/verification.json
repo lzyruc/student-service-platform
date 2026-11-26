@@ -1,0 +1,29 @@
+{
+  "java": {
+    "tests": 174,
+    "passed": 169,
+    "skipped": 5,
+    "failures": 0,
+    "errors": 0,
+    "command": "backend/mvnw.cmd -o test"
+  },
+  "python": {
+    "tests": 57,
+    "passed": 57,
+    "failures": 0,
+    "command": "python -m unittest discover -s tests -p test_*.py (cwd python-services)"
+  },
+  "packaging": "mvnw.cmd -o -DskipTests package: success",
+  "final_startup_patch_local_comparison": {
+    "run": "20261126T052114Z-37800",
+    "trials": 60,
+    "same_selected_ids_and_checks_as_main": true,
+    "external_calls": 0
+  },
+  "real_ingestion": {
+    "policies": 15,
+    "chunks": 256,
+    "full_reingest_exact_fixture_match": true
+  },
+  "model_evaluation": "Main comparison is archived with its original source. Final missing-key/HTTP-boundary patch has full tests and local A/B equivalence, no new model sampling."
+}

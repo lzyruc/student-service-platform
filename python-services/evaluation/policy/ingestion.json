@@ -1,0 +1,122 @@
+[
+  {
+    "key": "P01",
+    "policy_id": "1795668728489",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 3,
+    "content_hash": "6b205b029c88c8d9896c351c9a98964691131ad920edabba8f5a0c2addb2a43a"
+  },
+  {
+    "key": "P02",
+    "policy_id": "1795668728490",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 13,
+    "content_hash": "6ed1043e34bb98ecb410ba3c4ba630a278be0a5eca9058dc3b817cfd58304e22"
+  },
+  {
+    "key": "P03",
+    "policy_id": "1795668728491",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 7,
+    "content_hash": "3aa971e23d909ea5d4b026eab14708a5149e87a235246f3a55fd69d9c069bd46"
+  },
+  {
+    "key": "P04",
+    "policy_id": "1795668728492",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 7,
+    "content_hash": "bcd277171032627cd53a92228b5260bd7a172700ba0cc65fc9a51db07710cd95"
+  },
+  {
+    "key": "P05",
+    "policy_id": "1795668728493",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 21,
+    "content_hash": "b4385350844fcc1206872e53c6d32835cc73866e35032cfe7c2bde0b75c878b4"
+  },
+  {
+    "key": "P06",
+    "policy_id": "1795668728494",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 7,
+    "content_hash": "adfac7d00d8436ef1d4e9ebe786cff999fa9d2f0bb3c494e48c9525c0b49ce24"
+  },
+  {
+    "key": "P07",
+    "policy_id": "1795668728495",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 18,
+    "content_hash": "f56f55f56b1d68f4966b2610a36712217ce09db3c90fb502ecf7788120be8ad3"
+  },
+  {
+    "key": "P08",
+    "policy_id": "1795668728496",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 14,
+    "content_hash": "ab76338245c6505b1ab6a2d68ebe4d9ba61b78277aa05bad5d87316b7b6b56db"
+  },
+  {
+    "key": "P09",
+    "policy_id": "1795668728497",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 25,
+    "content_hash": "8edf692ded273e9e489f53d23ff9c42d12d079d196c914d27b124d48b1018682"
+  },
+  {
+    "key": "P10",
+    "policy_id": "1795668728498",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 4,
+    "content_hash": "60ca7478b738100c9edb048099264ee5b10d5dedb50eb5a39836b9a1280a9c0c"
+  },
+  {
+    "key": "P11",
+    "policy_id": "1795668728499",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 86,
+    "content_hash": "8add6e7d037b1fbc7456e4c8b02bbb39b65a42a17a20a686b553cc7017986d6e"
+  },
+  {
+    "key": "P12",
+    "policy_id": "1795668728500",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 25,
+    "content_hash": "b6ad84c51765baa15d87f20d067c9f43021e17c8298faf0faf68ea006baf5380"
+  },
+  {
+    "key": "P13",
+    "policy_id": "1795668728501",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 9,
+    "content_hash": "daa52bba982f49af350e4c5e93aac6d4fd1dc8e2ff82d2d86b590f55b72baefd"
+  },
+  {
+    "key": "P14",
+    "policy_id": "1795668728502",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 3,
+    "content_hash": "c5c634c101056d6da699c4ed0e6f306348eb7497165fde1b1e4018064ad4eb73"
+  },
+  {
+    "key": "P15",
+    "policy_id": "1795668728503",
+    "doc_status": "PUBLISHED",
+    "ingest_status": "READY",
+    "chunk_count": 14,
+    "content_hash": "a7a3511f03adcc7974a5221ec552e94e02787e4e9b6b3df2f8cecb3234ff8388"
+  }
+]

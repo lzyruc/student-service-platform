@@ -79,6 +79,10 @@ public class AuthFilter extends OncePerRequestFilter {
     private boolean isStudentEndpoint(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String method = request.getMethod();
+        if ((uri.matches("^/api/student/agent/conversations/\\d+/certificate-cards$") && HttpMethod.GET.matches(method))
+                || (uri.matches("^/api/student/agent/certificate-drafts/[a-f0-9-]{36}$") && (HttpMethod.GET.matches(method) || HttpMethod.PATCH.matches(method)))
+                || (uri.matches("^/api/student/agent/certificate-drafts/[a-f0-9-]{36}/confirm$") && HttpMethod.POST.matches(method))
+                || (uri.matches("^/api/student/agent/certificate-applications/\\d+$") && HttpMethod.GET.matches(method))) return true;
         if (uri.startsWith("/api/student/notice/")
                 || uri.startsWith("/api/student/certificate/")
                 || uri.startsWith("/api/student/cert/")

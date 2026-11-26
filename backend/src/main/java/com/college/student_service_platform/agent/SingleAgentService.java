@@ -22,7 +22,7 @@ import java.util.function.Consumer;
 import com.college.student_service_platform.service.AgentConversationService;
 import com.college.student_service_platform.agent.academic.AcademicToolDtos;
 
-/** One Agent with Academic and Policy skills. All mutable state is local to this HTTP request. */
+/** One Agent with Academic, Policy and Certificate skills. All mutable state is local to this HTTP request. */
 @Service
 public class SingleAgentService {
     private final DeepSeekClient model;
@@ -31,14 +31,18 @@ public class SingleAgentService {
     private final ObjectMapper mapper;
     private final AcademicSkill skill;
     private final PolicySkill policy;
+    private final com.college.student_service_platform.agent.certificate.CertificateSkill certificates;
 
     public SingleAgentService(DeepSeekClient model, AcademicToolExecutor tools, AgentProperties properties, ObjectMapper mapper, AcademicSkill skill) {
         this(model, tools, properties, mapper, skill, null);
     }
 
+    public SingleAgentService(DeepSeekClient model, AcademicToolExecutor tools, AgentProperties properties,
+                              ObjectMapper mapper, AcademicSkill skill, PolicySkill policy) {this(model,tools,properties,mapper,skill,policy,null);}
     @Autowired
     public SingleAgentService(DeepSeekClient model, AcademicToolExecutor tools, AgentProperties properties,
-                              ObjectMapper mapper, AcademicSkill skill, PolicySkill policy) {
+                              ObjectMapper mapper, AcademicSkill skill, PolicySkill policy,
+                              @org.springframework.lang.Nullable com.college.student_service_platform.agent.certificate.CertificateSkill certificates) {
         properties.validate();
         this.model = model;
         this.tools = tools;
@@ -46,6 +50,7 @@ public class SingleAgentService {
         this.mapper = mapper;
         this.skill = skill;
         this.policy = policy;
+        this.certificates=certificates;
     }
 
     /** Capture one owned identity and a fresh lazy business context before streaming/queueing. */
@@ -68,14 +73,16 @@ public class SingleAgentService {
         events.accept(AgentExecutionEvent.progress("identity", "验证学生身份", "done", "仅查询当前登录学生"));
         String instructions = policy == null ? skill.instructions() : """
                 # Student Service Agent
-                你是校园助手，包含 Academic Skill 和 Policy Skill。根据当前问题与历史指代选择工具，可按需组合，所有查询只读。
+                你是校园助手，包含 Academic Skill、Policy Skill，并按已注册工具办理学生事务。根据当前问题与历史指代选择工具，可按需组合。学业和政策查询只读。
                 本人课程、GPA、趋势和预警使用学业工具；政策、休复学规定、考试纪律和校历使用 search_policy_documents。
                 政策查询不需要成绩单，不先检查学业资料。政策问答已经接入，不属于 UNSUPPORTED_CAPABILITY。
                 每个 Skill 的规则只适用于对应业务；最终直接回答问题，不介绍路由过程或罗列能力。
                 """ + "\n" + skill.instructions() + "\n\n" + policy.instructions();
+        if (certificates!=null) instructions += "\n新增 Certificate Skill：模型准备在校证明、请假条、用章申请草稿，用户点击确认后由后端提交；不需要成绩单，三类办理均已接入。\n"+certificates.instructions();
         ArrayNode messages = AgentPromptBuilder.build(mapper, instructions, context);
         var definitions = new java.util.ArrayList<>(tools.definitions());
         if (policy != null) definitions.add(policy.definition());
+        if (certificates!=null) definitions.addAll(certificates.definitions());
         while (true) {
             context.checkDeadline();
             boolean limitReached = context.limitReached();
@@ -90,6 +97,9 @@ public class SingleAgentService {
             ObjectNode assistant = reply.message();
             JsonNode requested = assistant.path("tool_calls");
             if (!requested.isArray() || requested.isEmpty()) {
+                // Certificate facts and submission claims are rendered by server code, never model prose.
+                if (context.certificates().used()) return new AgentChatResponse(context.certificates().answer(),
+                        context.certificates().responseStatus(),context.toolRounds(),context.trace());
                 var nonAnalysis = nonAnalysisReply(assistant.path("content").textValue(), context.trace(), context.toolRounds());
                 if (nonAnalysis != null) return nonAnalysis;
                 if (!context.business().evidenceAvailable()) return noEvidence(context.trace(), context.business().nextActions(), context.toolRounds(), limitReached);
@@ -114,12 +124,14 @@ public class SingleAgentService {
                     result = new AcademicToolResult<>(name, "TOOL_LIMIT", "本请求工具执行次数已达上限", null);
                 } else {
                     boolean policyCall = PolicySkill.TOOL.equals(name) && policy != null;
-                    events.accept(AgentExecutionEvent.progress("skill-" + (policyCall ? "policy" : "academic"),
-                            policyCall ? "政策问答" : "学业分析", "done", policyCall ? "已选择政策 Skill" : "已选择学业 Skill"));
-                    events.accept(AgentExecutionEvent.progress(eventId, eventLabel, "running", policyCall ? "正在检索政策原文" : "正在查询学业数据"));
+                    boolean certificateCall = certificates!=null && certificates.handles(name);
+                    String selected=certificateCall?"certificate":policyCall?"policy":"academic";
+                    String label=certificateCall?"学生事务办理":policyCall?"政策问答":"学业分析";
+                    events.accept(AgentExecutionEvent.progress("skill-"+selected,label,"done","已选择对应服务"));
+                    events.accept(AgentExecutionEvent.progress(eventId,eventLabel,"running",certificateCall?"正在准备或查询证明":policyCall?"正在检索政策原文":"正在查询学业数据"));
                     String arguments = call.path("function").path("arguments").asText();
-                    result = policyCall ? policy.execute(arguments, context.identity())
-                            : tools.execute(name, arguments, context.business().analysis());
+                    result = certificateCall?certificates.execute(name,arguments,context):policyCall?policy.execute(arguments,context.identity())
+                            :tools.execute(name,arguments,context.business().analysis());
                 }
                 context.checkDeadline();
                 String dataStatus = result.data() == null ? null : mapper.valueToTree(result.data()).path("status").textValue();
@@ -130,7 +142,7 @@ public class SingleAgentService {
                         complete ? "查询完成" : toolStatus(result.status(), dataStatus)));
                 if ("OK".equals(result.status())) emitEvidence(result.data(), events);
                 // A real business permission denial stops this request, including the remaining batch.
-                if ("ACCESS_DENIED".equals(result.status())) return refused(context.trace(), context.toolRounds() + 1);
+                if ("ACCESS_DENIED".equals(result.status())) {context.certificates().clear();return refused(context.trace(),context.toolRounds()+1);}
                 context.business().record(result);
                 messages.addObject().put("role", "tool").put("tool_call_id", call.path("id").asText())
                         .put("content", resultJson(result));
@@ -145,6 +157,9 @@ public class SingleAgentService {
 
     private String toolLabel(String name) {
         return switch (name) {
+            case "prepare_certificate_application", "prepare_enrollment_certificate" -> "准备申请草稿";
+            case "list_my_certificate_applications" -> "查询本人申请";
+            case "get_my_certificate_application" -> "查询申请审核进度";
             case "search_policy_documents" -> "检索政策与来源";
             case "get_academic_context" -> "读取学业资料与培养方案";
             case "get_academic_assessment" -> "读取成绩单并分析学业情况";
@@ -205,10 +220,10 @@ public class SingleAgentService {
             return switch (decision.path("reason").textValue()) {
                 case "OTHER_STUDENT" -> refused(trace, rounds);
                 case "UNSUPPORTED_CAPABILITY" -> new AgentChatResponse(
-                        "证明办理请使用服务大厅的电子证明功能。",
+                        certificates==null?"证明办理请使用服务大厅的电子证明功能。":"目前可办理在校证明、请假条和用章申请；其他事项请使用服务大厅。",
                         "OUT_OF_SCOPE", rounds, trace);
                 case "NEEDS_CLARIFICATION" -> new AgentChatResponse(
-                        "你想了解课程成绩、学业情况，还是校园政策？",
+                        certificates==null?"你想了解课程成绩、学业情况，还是校园政策？":"你想查询学业、政策，还是办理学生事务？",
                         "NEEDS_CLARIFICATION", rounds, trace);
                 default -> null;
             };
@@ -219,7 +234,7 @@ public class SingleAgentService {
 
     private AgentChatResponse refused(List<AgentChatResponse.ToolTrace> trace, int rounds) {
         return new AgentChatResponse(
-                "不能查看其他同学的成绩，只能查询你自己的学业信息。",
+                certificates==null?"不能查看其他同学的成绩，只能查询你自己的学业信息。":"只能查询和办理你本人的事项。",
                 "REFUSED", rounds, trace);
     }
 
@@ -233,7 +248,8 @@ public class SingleAgentService {
         if (trace.stream().anyMatch(item -> PolicySkill.TOOL.equals(item.tool()))) {
             boolean failed = trace.stream().anyMatch(item -> PolicySkill.TOOL.equals(item.tool()) && "SERVICE_UNAVAILABLE".equals(item.status()));
             boolean empty = trace.stream().anyMatch(item -> PolicySkill.TOOL.equals(item.tool()) && "EMPTY".equals(item.dataStatus()));
-            String message = failed ? "政策检索暂不可用，请稍后重试。" : empty ? "知识库中暂未找到相关政策。" : "本次未完成政策查询，请重试。";
+            boolean clarify = trace.stream().anyMatch(item -> PolicySkill.TOOL.equals(item.tool()) && "NEEDS_CLARIFICATION".equals(item.dataStatus()));
+            String message = clarify ? "请说明你是本科生还是研究生。" : failed ? "政策检索暂不可用，请稍后重试。" : empty ? "知识库中暂未找到相关政策。" : "本次未完成政策查询，请重试。";
             return new AgentChatResponse(message, limit ? "TOOL_LIMIT" : "DATA_UNAVAILABLE", rounds, trace);
         }
         if (!nextActions.isEmpty()) answer = "请先：" + String.join("；", nextActions) + "。";

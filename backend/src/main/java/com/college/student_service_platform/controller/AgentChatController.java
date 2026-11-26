@@ -49,7 +49,7 @@ public class AgentChatController {
                 .header("Content-Type", "application/x-ndjson;charset=UTF-8").body(stream);
     }
 
-    private static final ObjectMapper STREAM_MAPPER = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper STREAM_MAPPER = new ObjectMapper().findAndRegisterModules().disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     private void send(OutputStream output, AgentExecutionEvent event) {
         try {
             output.write(STREAM_MAPPER.writeValueAsBytes(event)); output.write('\n'); output.flush();

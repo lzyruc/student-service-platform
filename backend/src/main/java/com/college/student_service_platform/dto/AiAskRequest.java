@@ -10,6 +10,9 @@ public class AiAskRequest {
     @Size(max = 4000, message = "question 不能超过 4000 字")
     private String question;
     private String studentNo;
+    private String trustedAudience;
+    public String getTrustedAudience() { return trustedAudience; }
+    public void setTrustedAudience(String value) { trustedAudience = value; }
     // 由 Java 根据数据库状态覆盖，客户端不能指定可检索政策。
     private List<String> policyIds;
 

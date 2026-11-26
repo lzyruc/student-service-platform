@@ -1,0 +1,279 @@
+{
+  "hybrid": {
+    "tasks": 30,
+    "pass": 26,
+    "fail": 2,
+    "pending": 2,
+    "not_executed": 0,
+    "evidence_tasks": 26,
+    "completed_evidence_tasks": 26,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 0.9230769230769231,
+    "mrr_at_4": 0.8141025641025641,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 30,
+      "p50_ms": 13.2405,
+      "p95_ms": 30.905699999999996
+    },
+    "latency_pass": {
+      "n": 26,
+      "p50_ms": 14.017,
+      "p95_ms": 31.1085
+    },
+    "latency_fail": {
+      "n": 2,
+      "p50_ms": 13.106000000000002,
+      "p95_ms": 13.2689
+    },
+    "rerank_executed": 0,
+    "rerank_request_attempts": 0,
+    "usage_records": 0,
+    "usage": null,
+    "categories": {
+      "calendar": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "cohort": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "colloquial": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 8,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 4,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "insufficient": {
+        "PASS": 2,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "personal": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "similar_clause": {
+        "PASS": 2,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "unanswerable": {
+        "PASS": 0,
+        "FAIL": 0,
+        "PENDING": 2
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 7,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "validation": {
+        "PASS": 19,
+        "FAIL": 1,
+        "PENDING": 2
+      }
+    }
+  },
+  "legacy": {
+    "tasks": 30,
+    "pass": 26,
+    "fail": 2,
+    "pending": 2,
+    "not_executed": 0,
+    "evidence_tasks": 26,
+    "completed_evidence_tasks": 26,
+    "candidate_hit_rate": 0.9615384615384616,
+    "hit_at_4": 0.9230769230769231,
+    "mrr_at_4": 0.6987179487179488,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 30,
+      "p50_ms": 13.606,
+      "p95_ms": 42.39614999999992
+    },
+    "latency_pass": {
+      "n": 26,
+      "p50_ms": 14.317,
+      "p95_ms": 47.94275
+    },
+    "latency_fail": {
+      "n": 2,
+      "p50_ms": 14.224499999999999,
+      "p95_ms": 16.40475
+    },
+    "rerank_executed": 0,
+    "rerank_request_attempts": 0,
+    "usage_records": 0,
+    "usage": null,
+    "categories": {
+      "calendar": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "cohort": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "colloquial": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 8,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 4,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "insufficient": {
+        "PASS": 2,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "personal": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "similar_clause": {
+        "PASS": 2,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "unanswerable": {
+        "PASS": 0,
+        "FAIL": 0,
+        "PENDING": 2
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 7,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "validation": {
+        "PASS": 19,
+        "FAIL": 1,
+        "PENDING": 2
+      }
+    }
+  },
+  "rerank": {
+    "tasks": 30,
+    "pass": 27,
+    "fail": 1,
+    "pending": 2,
+    "not_executed": 0,
+    "evidence_tasks": 26,
+    "completed_evidence_tasks": 26,
+    "candidate_hit_rate": 1.0,
+    "hit_at_4": 0.9615384615384616,
+    "mrr_at_4": 0.8717948717948718,
+    "inapplicable_chunks": 0,
+    "latency_all": {
+      "n": 30,
+      "p50_ms": 9115.885,
+      "p95_ms": 13659.45615
+    },
+    "latency_pass": {
+      "n": 27,
+      "p50_ms": 9135.891,
+      "p95_ms": 13181.893699999999
+    },
+    "latency_fail": {
+      "n": 1,
+      "p50_ms": 13713.921,
+      "p95_ms": 13713.921
+    },
+    "rerank_executed": 12,
+    "rerank_request_attempts": 28,
+    "usage_records": 28,
+    "usage": {
+      "prompt_tokens": 397407,
+      "completion_tokens": 50976,
+      "total_tokens": 448383
+    },
+    "categories": {
+      "calendar": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "cohort": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "colloquial": {
+        "PASS": 4,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "direct": {
+        "PASS": 8,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "exact": {
+        "PASS": 5,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "insufficient": {
+        "PASS": 2,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "personal": {
+        "PASS": 1,
+        "FAIL": 0,
+        "PENDING": 0
+      },
+      "similar_clause": {
+        "PASS": 2,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "unanswerable": {
+        "PASS": 0,
+        "FAIL": 0,
+        "PENDING": 2
+      }
+    },
+    "splits": {
+      "dev": {
+        "PASS": 7,
+        "FAIL": 1,
+        "PENDING": 0
+      },
+      "validation": {
+        "PASS": 20,
+        "FAIL": 0,
+        "PENDING": 2
+      }
+    }
+  }
+}

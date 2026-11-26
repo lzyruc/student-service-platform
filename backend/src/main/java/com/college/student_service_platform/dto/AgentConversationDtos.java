@@ -22,7 +22,10 @@ public final class AgentConversationDtos {
     public record Page(List<Summary> records, long total, int page, int pageSize) { }
     public record Detail(Summary conversation, List<Message> messages, boolean hasMore, Long nextBeforeMessageId) { }
     public record ChatResult(long conversationId, String answer, String status, int toolRounds,
-                             List<AgentChatResponse.ToolTrace> toolCalls) {
+                             List<AgentChatResponse.ToolTrace> toolCalls, List<AgentCertificateDtos.Card> cards) {
+        public ChatResult(long conversationId,String answer,String status,int toolRounds,List<AgentChatResponse.ToolTrace> toolCalls) {
+            this(conversationId,answer,status,toolRounds,toolCalls,List.of());
+        }
         public static ChatResult from(long id, AgentChatResponse response) {
             return new ChatResult(id, response.answer(), response.status(), response.toolRounds(), response.toolCalls());
         }

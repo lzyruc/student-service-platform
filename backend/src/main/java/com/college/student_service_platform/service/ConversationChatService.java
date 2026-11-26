@@ -10,8 +10,12 @@ import java.util.function.Consumer;
 public class ConversationChatService {
     private final AgentConversationService conversations;
     private final SingleAgentService agent;
-    public ConversationChatService(AgentConversationService conversations, SingleAgentService agent) {
-        this.conversations = conversations; this.agent = agent;
+    private final AgentCertificateService certificates;
+    public ConversationChatService(AgentConversationService conversations, SingleAgentService agent) {this(conversations,agent,null);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public ConversationChatService(AgentConversationService conversations, SingleAgentService agent,
+            @org.springframework.lang.Nullable AgentCertificateService certificates) {
+        this.conversations=conversations;this.agent=agent;this.certificates=certificates;
     }
     public record Prepared(AgentConversationService.ChatInput input, AgentRequestContext requestContext) {
         public Prepared {
@@ -32,7 +36,8 @@ public class ConversationChatService {
     public ChatResult chat(Prepared prepared, Consumer<AgentExecutionEvent> events) {
         try {
             var response = agent.chat(prepared.requestContext(), events);
-            return conversations.saveExchange(prepared.input(), response);
+            if (certificates==null || !prepared.requestContext().certificates().used()) return conversations.saveExchange(prepared.input(),response);
+            return conversations.saveExchange(prepared.input(),response,messageId -> certificates.saveCards(prepared.requestContext(),messageId));
         } catch (RuntimeException failure) {
             prepared.requestContext().fail();
             throw failure;
